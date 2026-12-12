@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v143';
+  var CUR = 'v144';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -262,7 +262,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '143';
+    const APP_VERSION = '144';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -3876,7 +3876,7 @@
             </div>
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">رابط صفحة الزبون (الدومين الجديد أو رابط الموقع)</label>
-              <input id="siteUrlIn" type="url" dir="ltr" value="${escapeHtml(db.settings.siteUrl || 'https://app.rinawitech.com/')}" placeholder="https://rinawitech.com/" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-num text-left" />
+              <input id="siteUrlIn" type="url" dir="ltr" value="${escapeHtml(db.settings.siteUrl || 'https://rinawitech.com/')}" placeholder="https://rinawitech.com/" class="w-full px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-300 text-sm font-num text-left" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
               <div>

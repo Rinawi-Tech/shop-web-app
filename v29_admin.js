@@ -1,6 +1,6 @@
 (function () {
   const API = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
-  const SITE_URL = 'https://abdullahjaber1452003-maker.github.io/rinawi-tech/';
+  const SITE_URL = 'https://rinawitech.com/';
   const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
   let PIN = '';
   let STATE = null;
