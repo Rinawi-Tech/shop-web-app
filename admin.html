@@ -7993,5 +7993,141 @@
   window.addEventListener('click', function(){ setTimeout(runAll, 250); }, true);
 })();
 </script>
+<script id="v150Widgets">
+(function(){
+  function esc(s){ return String(s || '').replace(/[&<>"']/g, function(m){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]; }); }
+  function normPhone(p){
+    var d = String(p || '').replace(/\D/g, '');
+    if (!d) return '';
+    if (d.indexOf('961') === 0) return d;
+    if (d.charAt(0) === '0') return '961' + d.slice(1);
+    return '961' + d;
+  }
+
+  function renderV150Widgets(){
+    try {
+      var topCard = document.getElementById('v148TopCustCard');
+      if (!topCard || !topCard.parentElement || document.getElementById('v150WidgetsRow')) return;
+      var st = window.__rinawiState || {};
+      var ctrl = window.__rinawiControlSettings || { siteUrl: 'https://rinawitech.com/', templates: {} };
+      var now = new Date();
+      var ym = now.toISOString().slice(0, 7);
+
+      // 1. Urgent Alerts: Ready repairs (not delivered) + Subscriptions expiring in <= 3 days
+      var alerts = [];
+      (st.repairs || []).forEach(function(r){
+        if (r.delivered) return;
+        var statusStr = String(r.status || '').toLowerCase();
+        var isReady = statusStr.indexOf('ready') !== -1 || statusStr.indexOf('\u062c\u0627\u0647\u0632') !== -1 || statusStr.indexOf('done') !== -1;
+        if (isReady) {
+          alerts.push({
+            type: 'repair',
+            badge: '\ud83d\udd27 \u0635\u064a\u0627\u0646\u0629 \u062c\u0627\u0647\u0632\u0629',
+            name: r.customerName || r.custName || r.phone || '\u0632\u0628\u0648\u0646',
+            detail: r.device || r.model || r.issue || '\u062c\u0647\u0627\u0632 \u0635\u064a\u0627\u0646\u0629',
+            phone: r.customerPhone || r.phone || '',
+            amount: '$' + Number(r.price || r.cost || 0).toFixed(2)
+          });
+        }
+      });
+
+      (st.subscriptions || []).forEach(function(sub){
+        var endStr = sub.endDate || sub.expiryDate || sub.expiresAt || '';
+        if (!endStr) return;
+        var diffDays = Math.ceil((new Date(endStr).getTime() - now.getTime()) / 86400000);
+        if (diffDays >= -2 && diffDays <= 3) {
+          alerts.push({
+            type: 'sub',
+            badge: diffDays <= 0 ? '\u23f0 \u0627\u0634\u062a\u0631\u0627\u0643 \u0645\u0646\u062a\u0647\u064a' : '\u23f3 \u064a\u0646\u062a\u0647\u064a \u062e\u0644\u0627\u0644 ' + diffDays + ' \u064a\u0648\u0645',
+            name: sub.customerName || sub.name || sub.phone || '\u0645\u0634\u062a\u0631\u0643',
+            detail: sub.planName || sub.packageName || sub.title || '\u0627\u0634\u062a\u0631\u0627\u0643',
+            phone: sub.customerPhone || sub.phone || '',
+            amount: endStr.slice(0, 10)
+          });
+        }
+      });
+
+      var alertsHtml = alerts.slice(0, 5).map(function(a, i){
+        var waBtn = a.phone ? '<button type="button" data-v150-wa="' + i + '" style="background:#16a34a;color:#fff;border:none;border-radius:7px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0;">\u0648\u0627\u062a\u0633\u0627\u0628</button>' : '';
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:7px 10px;font-size:12px;">' +
+          '<div style="min-width:0;"><div style="font-weight:800;color:#9a3412;">' + a.badge + ': ' + esc(a.name) + '</div>' +
+          '<div style="font-size:11px;color:#7c2d12;">' + esc(a.detail) + ' (' + esc(a.amount) + ')</div></div>' +
+          waBtn +
+        '</div>';
+      }).join('') || '<div style="font-size:12px;color:#64748b;padding:8px 0;">\u0644\u0627 \u062a\u0648\u062c\u062f \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0639\u0627\u062c\u0644\u0629 \u0627\u0644\u064a\u0648\u0645 \u2705</div>';
+
+      // 2. Top 3 Best Selling & Profitable Products this month
+      var prodMap = {};
+      (st.sales || []).forEach(function(s){
+        if (s.date && String(s.date).indexOf(ym) !== 0) return;
+        if (Array.isArray(s.items) && s.items.length) {
+          s.items.forEach(function(it){
+            var nm = it.name || it.productName || it.title || '';
+            if (!nm) return;
+            var q = Math.max(1, Number(it.qty || 1));
+            var rev = Number(it.price || it.total || 0) * q;
+            var pr = it.profit != null ? Number(it.profit) : (rev - (Number(it.cost || it.costPrice || 0) * q));
+            if (!prodMap[nm]) prodMap[nm] = { name: nm, qty: 0, rev: 0, profit: 0 };
+            prodMap[nm].qty += q; prodMap[nm].rev += rev; prodMap[nm].profit += pr;
+          });
+        } else {
+          var nm = s.productName || s.itemName || s.title || s.summary || '';
+          if (!nm) return;
+          var rev = Number(s.totalSale || s.salePrice || s.total || 0);
+          var pr = s.profit != null ? Number(s.profit) : (rev - Number(s.totalCost || 0));
+          if (!prodMap[nm]) prodMap[nm] = { name: nm, qty: 0, rev: 0, profit: 0 };
+          prodMap[nm].qty += Math.max(1, Number(s.qty || 1));
+          prodMap[nm].rev += rev; prodMap[nm].profit += pr;
+        }
+      });
+      var topProds = Object.keys(prodMap).map(function(k){ return prodMap[k]; }).sort(function(a,b){ return b.rev - a.rev; }).slice(0, 3);
+      var prodsHtml = topProds.length ? topProds.map(function(p, idx){
+        var medal = idx === 0 ? '\ud83d\udd25' : (idx === 1 ? '\u2b50' : '\ud83d\udcc8');
+        return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:8px 10px;font-size:12px;">' +
+          '<div style="min-width:0;"><div style="font-weight:800;color:#0f172a;">' + medal + ' ' + esc(p.name) + '</div>' +
+          '<div style="font-size:11px;color:#64748b;">\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u0645\u0628\u0627\u0639\u0629: ' + p.qty + '</div></div>' +
+          '<div style="text-align:left;flex-shrink:0;"><div style="font-weight:900;color:#2563eb;">$' + p.rev.toFixed(2) + '</div>' +
+          '<div style="font-size:10px;color:#16a34a;">\u0631\u0628\u062d: $' + p.profit.toFixed(2) + '</div></div>' +
+        '</div>';
+      }).join('') : '<div style="font-size:12px;color:#64748b;padding:8px 0;">\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0628\u064a\u0639\u0627\u062a \u0644\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631 \u0628\u0639\u062f</div>';
+
+      var row = document.createElement('div');
+      row.id = 'v150WidgetsRow';
+      row.style.cssText = 'grid-column:1 / -1;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;';
+      row.dir = 'rtl';
+
+      row.innerHTML =
+        '<div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex flex-col gap-2">' +
+          '<h4 style="font-size:14px;font-weight:900;color:#0f172a;margin:0;">\ud83d\udd14 \u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0639\u0627\u062c\u0644\u0629 \u0627\u0644\u064a\u0648\u0645</h4>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">' + alertsHtml + '</div>' +
+        '</div>' +
+        '<div class="bg-white rounded-2xl border border-slate-100 p-4 shadow-sm flex flex-col gap-2">' +
+          '<h4 style="font-size:14px;font-weight:900;color:#0f172a;margin:0;">\ud83d\udd25 \u0623\u0643\u062b\u0631 3 \u0623\u0635\u0646\u0627\u0641 \u0645\u0628\u064a\u0639\u0627\u064b \u0648\u0631\u0628\u062d\u0627\u064b \u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631</h4>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">' + prodsHtml + '</div>' +
+        '</div>';
+
+      topCard.parentElement.appendChild(row);
+
+      Array.from(row.querySelectorAll('[data-v150-wa]')).forEach(function(btn){
+        btn.addEventListener('click', function(){
+          var al = alerts[Number(btn.getAttribute('data-v150-wa'))];
+          if (!al) return;
+          var ph = normPhone(al.phone);
+          var tpls = (ctrl && ctrl.templates) ? ctrl.templates : {};
+          var tpl = al.type === 'repair' ? (tpls.repairReady && tpls.repairReady.text) : (tpls.subscription && tpls.subscription.text);
+          var msg = (tpl || '\u0645\u0631\u062d\u0628\u0627\u064b {\u0627\u0644\u0627\u0633\u0645}\u060c \u064a\u0631\u062c\u0649 \u0627\u0644\u062a\u0648\u0627\u0635\u0644 \u0645\u0639 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643: {\u0627\u0644\u0631\u0627\u0628\u0637}')
+            .replace(/\{\u0627\u0644\u0627\u0633\u0645\}/g, al.name)
+            .replace(/\{\u0627\u0644\u0645\u0628\u0644\u063a\}/g, al.amount)
+            .replace(/\{\u0627\u0644\u0631\u0627\u0628\u0637\}/g, ctrl.siteUrl || 'https://rinawitech.com/');
+          window.open('https://wa.me/' + ph + '?text=' + encodeURIComponent(msg), '_blank');
+        });
+      });
+    } catch(e){}
+  }
+
+  window.addEventListener('load', function(){ setTimeout(renderV150Widgets, 550); setTimeout(renderV150Widgets, 1500); });
+  window.addEventListener('click', function(){ setTimeout(renderV150Widgets, 350); }, true);
+})();
+</script>
 </body>
 </html>
