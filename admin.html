@@ -281,6 +281,35 @@
     box-shadow: 0 2px 6px rgba(37,99,235,0.22) !important;
   }
 </style>
+<style id="v152ExecutiveTheme">
+  body { background: #f4f7fb !important; }
+  aside button.bg-slate-900, aside a.bg-slate-900, nav button.bg-slate-900 {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border-radius: 12px !important;
+    box-shadow: 0 4px 12px rgba(37,99,235,0.22) !important;
+  }
+  .v140-hero-wrap .rounded-2xl,
+  .v140-hero-wrap .rounded-xl,
+  #v145OverviewOrders,
+  #v148TopCustCard,
+  #v150WidgetsRow > div {
+    background: #ffffff !important;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    box-shadow: 0 2px 10px rgba(15,23,42,0.04) !important;
+  }
+  #v150WidgetsRow {
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+    gap: 12px !important;
+  }
+  .v152-bottom-3col {
+    grid-column: 1 / -1 !important;
+    display: grid !important;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)) !important;
+    gap: 12px !important;
+  }
+</style>
 </head>
 <body class="min-h-screen bg-[#f4f7fb] text-slate-900">
   <div id="appShell" class="min-h-screen"></div>
@@ -8242,6 +8271,37 @@
 
   window.addEventListener('load', function(){ setTimeout(unifyTopButtons, 400); setTimeout(unifyTopButtons, 1300); });
   window.addEventListener('click', function(){ setTimeout(unifyTopButtons, 250); }, true);
+})();
+</script>
+<script id="v152ExecutiveLayout">
+(function(){
+  function applyExecutivePolish(){
+    try {
+      // 1. Hide "Cloudflare متصل" badge cleanly without touching connectivity
+      Array.from(document.querySelectorAll('span, div')).forEach(function(el){
+        if (el.dataset.v152CfHidden) return;
+        var tx = (el.textContent || '').trim();
+        if (el.children.length <= 2 && tx.indexOf('Cloudflare') !== -1 && (tx.indexOf('\u0645\u062a\u0635\u0644') !== -1 || tx.length < 30)) {
+          el.style.display = 'none';
+          el.dataset.v152CfHidden = '1';
+        }
+      });
+
+      // 2. Arrange bottom 3 cards into a crisp 3-column executive row (Top Customers + Urgent Alerts + Top 3 Products)
+      var topCust = document.getElementById('v148TopCustCard');
+      var wRow = document.getElementById('v150WidgetsRow');
+      if (topCust && wRow && !wRow.dataset.v152Merged) {
+        wRow.dataset.v152Merged = '1';
+        wRow.classList.add('v152-bottom-3col');
+        topCust.style.gridColumn = '';
+        topCust.style.margin = '0';
+        wRow.insertBefore(topCust, wRow.firstChild);
+      }
+    } catch(e){}
+  }
+
+  window.addEventListener('load', function(){ setTimeout(applyExecutivePolish, 650); setTimeout(applyExecutivePolish, 1600); });
+  window.addEventListener('click', function(){ setTimeout(applyExecutivePolish, 350); }, true);
 })();
 </script>
 </body>
