@@ -8281,7 +8281,7 @@
       Array.from(document.querySelectorAll('span, div')).forEach(function(el){
         if (el.dataset.v152CfHidden) return;
         var tx = (el.textContent || '').trim();
-        if (el.children.length <= 2 && tx.indexOf('Cloudflare') !== -1 && (tx.indexOf('\u0645\u062a\u0635\u0644') !== -1 || tx.length < 30)) {
+        if (el.children.length <= 2 && tx.length < 35 && tx.indexOf('Cloudflare') !== -1) {
           el.style.display = 'none';
           el.dataset.v152CfHidden = '1';
         }
