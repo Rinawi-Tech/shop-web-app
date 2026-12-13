@@ -7276,6 +7276,7 @@
 })();
 </script>
 
+
 <script id="v145ControlCenter">
 (function(){
   var STORAGE_KEY = 'rinawi_control_settings_v1';
@@ -7366,7 +7367,7 @@
         }
       });
 
-      // 3. Make top Open Debts KPI card clickable & synced
+      // 3. Make ONLY the small top Open Debts KPI card clickable & synced (tx.length < 180 prevents matching parent wrapper!)
       var st = window.__rinawiState || {};
       var ctrl = getCtrl();
       var rate = Number(ctrl.lbpRate) > 0 ? Number(ctrl.lbpRate) : 90000;
@@ -7384,15 +7385,16 @@
       }, 0);
 
       Array.from(document.querySelectorAll('div')).forEach(function(k){
-        var tx = k.textContent || '';
-        if (tx.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629') !== -1 && tx.indexOf('\u0641\u062a\u062d \u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && k.children && k.children.length <= 5 && !k.dataset.v145KpiDone) {
+        var tx = (k.textContent || '').trim();
+        if (tx.length > 0 && tx.length < 160 && tx.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629') !== -1 && tx.indexOf('\u0641\u062a\u062d \u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && k.children && k.children.length <= 4 && !k.dataset.v145KpiDone) {
           k.dataset.v145KpiDone = '1';
           k.style.cursor = 'pointer';
           if ((st.debts || []).length) {
             var amtEl = k.querySelector('.font-num, [class*="text-rose"], [class*="text-red"]');
             if (amtEl) amtEl.textContent = '$' + totalUsd.toFixed(2);
           }
-          k.addEventListener('click', function(){
+          k.addEventListener('click', function(ev){
+            ev.stopPropagation();
             var nav = Array.from(document.querySelectorAll('button, a')).find(function(el){
               return el.textContent && el.textContent.indexOf('\u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646 \u0648\u0627\u0644\u0639\u0631\u0627\u0628\u064a\u0646') !== -1;
             });
@@ -7422,72 +7424,105 @@
         }
       }
 
-      // 5. Render Control Center card beside Inventory card (once)
-      if (!document.getElementById('v145ControlCard')) {
-        var invCard = Array.from(document.querySelectorAll('div')).find(function(c){
-          return c.className && typeof c.className === 'string' && c.className.indexOf('rounded-2xl') !== -1 && c.textContent && c.textContent.indexOf('\u0642\u064a\u0645\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0648\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646') !== -1;
+      // 5. On Overview: show Recent Sales & Orders card beside Inventory card (instead of Settings)
+      var invCard = Array.from(document.querySelectorAll('div')).find(function(c){
+        return c.className && typeof c.className === 'string' && c.className.indexOf('rounded-2xl') !== -1 && c.textContent && c.textContent.indexOf('\u0642\u064a\u0645\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0648\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646') !== -1;
+      });
+      if (invCard && invCard.parentElement && !document.getElementById('v145OverviewOrders')) {
+        var recentSales = (st.sales || []).slice().reverse().slice(0, 4);
+        var rowsHtml = recentSales.length ? recentSales.map(function(s){
+          var cust = s.customerName || s.customer || '\u0632\u0628\u0648\u0646 \u0639\u0627\u0645';
+          var title = s.itemName || s.title || s.summary || '\u0641\u0627\u062a\u0648\u0631\u0629 \u0645\u0628\u064a\u0639\u0627\u062a';
+          var amt = Number(s.totalSale || s.salePrice || s.total || 0);
+          return '<div style="display:flex;align-items:center;justify-content:space-between;background:#f8fafc;border-radius:10px;padding:7px 10px;font-size:12px;">' +
+            '<span style="font-weight:700;color:#0f172a;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + cust + ' \u2014 ' + title + '</span>' +
+            '<strong style="color:#2563eb;font-family:monospace;flex-shrink:0;">$' + amt.toFixed(2) + '</strong>' +
+          '</div>';
+        }).join('') : '<div style="font-size:12px;color:#64748b;">\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0628\u064a\u0639\u0627\u062a \u062d\u062f\u064a\u062b\u0629</div>';
+
+        var oCard = document.createElement('div');
+        oCard.id = 'v145OverviewOrders';
+        oCard.className = 'bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm flex flex-col justify-between gap-2';
+        oCard.dir = 'rtl';
+        oCard.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+            '<h4 style="font-size:14px;font-weight:900;color:#0f172a;margin:0;">\ud83d\udcca \u0623\u062d\u062f\u062b \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u0648\u0627\u0644\u0637\u0644\u0628\u0627\u062a</h4>' +
+            '<button type="button" id="v145GoSalesBtn" style="font-size:11px;font-weight:700;color:#2563eb;background:none;border:none;cursor:pointer;">\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u0648\u0627\u0644\u0623\u0631\u0628\u0627\u062d \u2190</button>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;">' + rowsHtml + '</div>';
+        invCard.parentElement.appendChild(oCard);
+        document.getElementById('v145GoSalesBtn').addEventListener('click', function(){
+          var nav = Array.from(document.querySelectorAll('button, a')).find(function(el){
+            return el.textContent && el.textContent.indexOf('\u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a \u0648\u0627\u0644\u0623\u0631\u0628\u0627\u062d') !== -1;
+          });
+          if (nav) nav.click();
         });
-        if (invCard && invCard.parentElement) {
-          var card = document.createElement('div');
-          card.id = 'v145ControlCard';
-          card.className = 'bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm flex flex-col gap-3';
-          card.dir = 'rtl';
-          var tplKeys = ['newCustomer', 'invoice', 'debtReminder', 'repairReady', 'subscription'];
-          var tplHtml = tplKeys.map(function(k){
-            var t = ctrl.templates[k];
-            return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;background:#f8fafc;">' +
-              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
-                '<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;">' +
-                  '<input type="checkbox" data-tpl-en="' + k + '" ' + (t.enabled ? 'checked' : '') + ' style="accent-color:#2563eb;"> ' + t.label +
-                '</label>' +
-                '<button type="button" data-tpl-copy="' + k + '" style="font-size:11px;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 8px;cursor:pointer;">\u0646\u0633\u062e</button>' +
-              '</div>' +
-              '<textarea data-tpl-txt="' + k + '" rows="2" style="width:100%;font-size:11px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;resize:vertical;font-family:inherit;">' + t.text + '</textarea>' +
-            '</div>';
-          }).join('');
+      }
 
-          card.innerHTML =
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
-              '<h4 style="font-size:14px;font-weight:900;color:#0f172a;margin:0;">\u2699\ufe0f \u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u062d\u0643\u0645 \u0628\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0631\u0633\u0627\u0626\u0644</h4>' +
-              '<button type="button" id="v145SaveCtrlBtn" style="font-size:12px;font-weight:700;color:#fff;background:#2563eb;border:none;border-radius:8px;padding:5px 12px;cursor:pointer;">\u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a</button>' +
+      // 6. On Settings page ONLY: render Control Center at the bottom
+      var pageHeader = document.querySelector('main h1, main h2, header h1, header h2');
+      var isSettingsPage = pageHeader && pageHeader.textContent && (pageHeader.textContent.indexOf('\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a') !== -1 || pageHeader.textContent.indexOf('\u0627\u0644\u0627\u0639\u062f\u0627\u062f\u0627\u062a') !== -1);
+      var mainEl = document.querySelector('main');
+      if (isSettingsPage && mainEl && !document.getElementById('v145ControlCard')) {
+        var card = document.createElement('div');
+        card.id = 'v145ControlCard';
+        card.className = 'bg-white rounded-2xl border border-slate-100 p-4 sm:p-5 shadow-sm flex flex-col gap-3 mt-6';
+        card.dir = 'rtl';
+        var tplKeys = ['newCustomer', 'invoice', 'debtReminder', 'repairReady', 'subscription'];
+        var tplHtml = tplKeys.map(function(k){
+          var t = ctrl.templates[k];
+          return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;background:#f8fafc;">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px;">' +
+              '<label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#0f172a;cursor:pointer;">' +
+                '<input type="checkbox" data-tpl-en="' + k + '" ' + (t.enabled ? 'checked' : '') + ' style="accent-color:#2563eb;"> ' + t.label +
+              '</label>' +
+              '<button type="button" data-tpl-copy="' + k + '" style="font-size:11px;color:#2563eb;background:#eff6ff;border:1px solid #bfdbfe;border-radius:6px;padding:2px 8px;cursor:pointer;">\u0646\u0633\u062e</button>' +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-              '<div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641 (\u0644.\u0644)</label>' +
-              '<input id="v145RateInp" type="number" value="' + ctrl.lbpRate + '" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
-              '<div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0648\u0642\u0639</label>' +
-              '<input id="v145SiteInp" type="text" dir="ltr" value="' + ctrl.siteUrl + '" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
-            '</div>' +
-            '<div style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;">' + tplHtml + '</div>';
+            '<textarea data-tpl-txt="' + k + '" rows="2" style="width:100%;font-size:11px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;background:#fff;resize:vertical;font-family:inherit;">' + t.text + '</textarea>' +
+          '</div>';
+        }).join('');
 
-          invCard.parentElement.appendChild(card);
+        card.innerHTML =
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">' +
+            '<h4 style="font-size:15px;font-weight:900;color:#0f172a;margin:0;">\u2699\ufe0f \u0645\u0631\u0643\u0632 \u0627\u0644\u062a\u062d\u0643\u0645 \u0628\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0642\u0648\u0627\u0644\u0628 \u0627\u0644\u0631\u0633\u0627\u0626\u0644</h4>' +
+            '<button type="button" id="v145SaveCtrlBtn" style="font-size:12px;font-weight:700;color:#fff;background:#2563eb;border:none;border-radius:8px;padding:6px 14px;cursor:pointer;">\u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">' +
+            '<div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">\u0633\u0639\u0631 \u0627\u0644\u0635\u0631\u0641 (\u0644.\u0644)</label>' +
+            '<input id="v145RateInp" type="number" value="' + ctrl.lbpRate + '" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+            '<div><label style="display:block;font-size:11px;font-weight:700;color:#475569;margin-bottom:3px;">\u0631\u0627\u0628\u0637 \u0627\u0644\u0645\u0648\u0642\u0639</label>' +
+            '<input id="v145SiteInp" type="text" dir="ltr" value="' + ctrl.siteUrl + '" style="width:100%;font-size:12px;padding:6px 8px;border:1px solid #cbd5e1;border-radius:8px;"></div>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px;">' + tplHtml + '</div>';
 
-          document.getElementById('v145SaveCtrlBtn').addEventListener('click', function(){
-            var next = getCtrl();
-            var rVal = Number(document.getElementById('v145RateInp').value);
-            if (rVal > 0) next.lbpRate = rVal;
-            var sVal = (document.getElementById('v145SiteInp').value || '').trim();
-            if (sVal) next.siteUrl = sVal;
-            tplKeys.forEach(function(k){
-              var enEl = card.querySelector('[data-tpl-en="' + k + '"]');
-              var txEl = card.querySelector('[data-tpl-txt="' + k + '"]');
-              if (enEl) next.templates[k].enabled = !!enEl.checked;
-              if (txEl) next.templates[k].text = txEl.value;
-            });
-            saveCtrl(next);
-            if (typeof showToast === 'function') showToast('\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0646\u062c\u0627\u062d');
+        mainEl.appendChild(card);
+
+        document.getElementById('v145SaveCtrlBtn').addEventListener('click', function(){
+          var next = getCtrl();
+          var rVal = Number(document.getElementById('v145RateInp').value);
+          if (rVal > 0) next.lbpRate = rVal;
+          var sVal = (document.getElementById('v145SiteInp').value || '').trim();
+          if (sVal) next.siteUrl = sVal;
+          tplKeys.forEach(function(k){
+            var enEl = card.querySelector('[data-tpl-en="' + k + '"]');
+            var txEl = card.querySelector('[data-tpl-txt="' + k + '"]');
+            if (enEl) next.templates[k].enabled = !!enEl.checked;
+            if (txEl) next.templates[k].text = txEl.value;
           });
+          saveCtrl(next);
+          if (typeof showToast === 'function') showToast('\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0646\u062c\u0627\u062d');
+        });
 
-          Array.from(card.querySelectorAll('[data-tpl-copy]')).forEach(function(btn){
-            btn.addEventListener('click', function(){
-              var k = btn.getAttribute('data-tpl-copy');
-              var txEl = card.querySelector('[data-tpl-txt="' + k + '"]');
-              var cur = getCtrl();
-              var msg = (txEl ? txEl.value : '').replace(/\{\u0627\u0644\u0631\u0627\u0628\u0637\}/g, cur.siteUrl);
-              if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg);
-              if (typeof showToast === 'function') showToast('\u062a\u0645 \u0646\u0633\u062e \u0627\u0644\u0631\u0633\u0627\u0644\u0629');
-            });
+        Array.from(card.querySelectorAll('[data-tpl-copy]')).forEach(function(btn){
+          btn.addEventListener('click', function(){
+            var k = btn.getAttribute('data-tpl-copy');
+            var txEl = card.querySelector('[data-tpl-txt="' + k + '"]');
+            var cur = getCtrl();
+            var msg = (txEl ? txEl.value : '').replace(/\{\u0627\u0644\u0631\u0627\u0628\u0637\}/g, cur.siteUrl);
+            if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(msg);
+            if (typeof showToast === 'function') showToast('\u062a\u0645 \u0646\u0633\u062e \u0627\u0644\u0631\u0633\u0627\u0644\u0629');
           });
-        }
+        });
       }
     } catch(e){}
   }
