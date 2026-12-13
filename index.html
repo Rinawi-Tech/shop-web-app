@@ -192,7 +192,18 @@
         ]
       },
       {
-        "@type": "WebSite",
+              {
+        "@type": "Product",
+        "name": "Laptop & Phone Repair Service",
+        "offers": {
+          "@type": "Offer",
+          "price": "10.00",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://rinawitech.com/pricing.html"
+        }
+      },
+      "@type": "WebSite",
         "@id": "https://rinawitech.com/#website",
         "url": "https://rinawitech.com/",
         "name": "Rinawi Tech",
@@ -2877,11 +2888,12 @@ document.getElementById('submitCartOrderBtn')?.addEventListener('click', async (
 })();
 </script>
   <footer style="text-align:center;padding:14px 12px;font-size:12px;color:#64748b;">
+    <div style="font-size:12px;color:#475569;margin-bottom:6px;">Services from $5.00 USD &bull; <a href="/pricing.html" style="color:#2563eb;">Full Pricing</a></div>
     <a href="/about.html" style="color:inherit;margin:0 8px;">About</a> |
     <a href="/contact.html" style="color:inherit;margin:0 8px;">Contact</a> |
     <a href="/terms.html" style="color:inherit;margin:0 8px;">Terms</a> |
     <a href="tel:+96171906604" style="color:inherit;margin:0 8px;">+96171906604</a>
-  <form toolname="get_rinawi_tech_info" tooldescription="Get Rinawi Tech services, pricing, and contact details" action="/contact.html" method="get" style="display:none;"><input type="hidden" name="q" value="info"></form>
+  <form toolname="get_rinawi_tech_info" tooldescription="Get Rinawi Tech services, pricing, and contact details" action="/contact.html" method="get" style="display:inline-flex;gap:6px;align-items:center;margin-left:8px;"><input type="hidden" name="q" value="info"></form>
   </footer>
   <script>
   (function(){
