@@ -1,0 +1,14 @@
+# Rinawi Tech (rinawitech.com)
+
+> Electronics store, laptop & smartphone repair center, internet recharges, and digital loyalty portal in Lebanon.
+
+## Key Pages
+- [Home & Store](https://rinawitech.com/): Store catalog, Alfa internet bundles, repair tracking, and VIP loyalty portal.
+- [Markdown Version](https://rinawitech.com/index.md): Clean Markdown summary of the homepage.
+- [About Us](https://rinawitech.com/about.html): Background on Rinawi Tech and services.
+- [Contact](https://rinawitech.com/contact.html): Phone, WhatsApp (+96171906604), and location details.
+- [Terms & Privacy](https://rinawitech.com/terms.html): Warranty, repair, and service terms.
+
+## Contact
+- Phone / WhatsApp: +96171906604
+- Website: https://rinawitech.com/

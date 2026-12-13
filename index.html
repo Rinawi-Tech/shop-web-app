@@ -124,6 +124,45 @@
   #bottomNav .nav-tab-btn.text-sky-600 { background: #eff6ff !important; color: #1d4ed8 !important; }
   #modalContent { border-radius: 24px !important; border: 1px solid #dbeafe !important; }
 </style>
+  <meta name="description" content="Rinawi Tech - Electronics store, laptop &amp; phone repair, Alfa internet recharges, and VIP loyalty portal in Lebanon.">
+  <link rel="canonical" href="https://rinawitech.com/">
+  <link rel="alternate" type="text/markdown" href="https://rinawitech.com/index.md">
+  <link rel="llms" href="https://rinawitech.com/llms.txt">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": ["LocalBusiness", "ElectronicsStore", "Organization"],
+        "@id": "https://rinawitech.com/#organization",
+        "name": "Rinawi Tech",
+        "url": "https://rinawitech.com/",
+        "telephone": "+96171906604",
+        "address": {
+          "@type": "PostalAddress",
+          "addressLocality": "Beddaoui",
+          "addressCountry": "LB"
+        },
+        "contactPoint": {
+          "@type": "ContactPoint",
+          "telephone": "+96171906604",
+          "contactType": "customer service"
+        },
+        "sameAs": [
+          "https://wa.me/96171906604",
+          "https://github.com/Rinawi-Tech"
+        ]
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://rinawitech.com/#website",
+        "url": "https://rinawitech.com/",
+        "name": "Rinawi Tech",
+        "publisher": { "@id": "https://rinawitech.com/#organization" }
+      }
+    ]
+  }
+  </script>
 </head>
 <body class="min-h-screen bg-[#f4f7fb] text-slate-900">
   <!-- Promo Banner -->
@@ -2799,5 +2838,33 @@ document.getElementById('submitCartOrderBtn')?.addEventListener('click', async (
   setTimeout(cleanUshareCards, 300);
 })();
 </script>
+  <footer style="text-align:center;padding:14px 12px;font-size:12px;color:#64748b;">
+    <a href="/about.html" style="color:inherit;margin:0 8px;">About</a> |
+    <a href="/contact.html" style="color:inherit;margin:0 8px;">Contact</a> |
+    <a href="/terms.html" style="color:inherit;margin:0 8px;">Terms</a> |
+    <a href="tel:+96171906604" style="color:inherit;margin:0 8px;">+96171906604</a>
+  </footer>
+  <script>
+  (function(){
+    if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+      try {
+        navigator.modelContext.registerTool({
+          name: 'get_rinawi_tech_info',
+          description: 'Get Rinawi Tech store services, repair info, and contact details',
+          inputSchema: { type: 'object', properties: {} },
+          execute: async function() {
+            return {
+              name: 'Rinawi Tech',
+              url: 'https://rinawitech.com/',
+              phone: '+96171906604',
+              whatsapp: 'https://wa.me/96171906604',
+              services: ['Laptop repair', 'Phone repair', 'Accessories', 'Alfa internet recharges']
+            };
+          }
+        });
+      } catch (e) {}
+    }
+  })();
+  </script>
 </body>
 </html>

@@ -1,0 +1,10 @@
+<IfModule mod_headers.c>
+  Header set Link "<https://rinawitech.com/llms.txt>; rel=\"llms\", <https://rinawitech.com/index.md>; rel=\"alternate\"; type=\"text/markdown\""
+</IfModule>
+
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteCond %{REQUEST_URI} ^/$
+  RewriteCond %{HTTP:Accept} text/markdown [NC]
+  RewriteRule ^$ /index.md [L,T=text/markdown;charset=utf-8]
+</IfModule>

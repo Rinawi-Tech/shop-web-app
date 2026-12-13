@@ -1,0 +1,11 @@
+{
+  "schema_version": "1.0",
+  "name": "rinawi-tech",
+  "version": "1.0.0",
+  "description": "Rinawi Tech store, repair tracking, and contact information",
+  "endpoint": "https://rinawitech.com/.well-known/mcp/server-card.json",
+  "capabilities": {
+    "tools": true,
+    "resources": true
+  }
+}
