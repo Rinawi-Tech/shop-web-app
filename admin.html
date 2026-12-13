@@ -254,6 +254,33 @@
   .v149-cust-item { transition: transform 0.15s ease, box-shadow 0.15s ease; cursor: pointer; }
   .v149-cust-item:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(37,99,235,0.12); }
 </style>
+<style id="v151UnifiedCss">
+  .v151-unified-btn {
+    background: #ffffff !important;
+    color: #1d4ed8 !important;
+    border: 1.5px solid #bfdbfe !important;
+    border-radius: 12px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 1px 2px rgba(15,23,42,0.05) !important;
+    transition: all 0.15s ease !important;
+  }
+  .v151-unified-btn:hover {
+    background: #eff6ff !important;
+    border-color: #2563eb !important;
+  }
+  .v151-unified-primary {
+    background: #2563eb !important;
+    color: #ffffff !important;
+    border: 1.5px solid #2563eb !important;
+    border-radius: 12px !important;
+    padding: 7px 14px !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.22) !important;
+  }
+</style>
 </head>
 <body class="min-h-screen bg-[#f4f7fb] text-slate-900">
   <div id="appShell" class="min-h-screen"></div>
@@ -8138,6 +8165,83 @@
 
   window.addEventListener('load', function(){ setTimeout(renderV150Widgets, 550); setTimeout(renderV150Widgets, 1500); });
   window.addEventListener('click', function(){ setTimeout(renderV150Widgets, 350); }, true);
+})();
+</script>
+<script id="v151FixModalActions">
+(function(){
+  function unifyTopButtons(){
+    try {
+      var labels = ['\u0645\u0633\u062d \u0627\u0644\u0643\u0627\u0631\u062a', '\u062a\u0633\u062c\u064a\u0644 \u0641\u0627\u062a\u0648\u0631\u0629', '\u0625\u0636\u0627\u0641\u0629 \u0645\u0646\u062a\u062c', '\u062c\u0647\u0627\u0632 \u0635\u064a\u0627\u0646\u0629'];
+      Array.from(document.querySelectorAll('button')).forEach(function(b){
+        if (b.closest('aside') || b.closest('nav')) return;
+        var t = (b.textContent || '').trim();
+        if (t.indexOf('\u062a\u0633\u062c\u064a\u0644 \u0641\u0627\u062a\u0648\u0631\u0629') !== -1) {
+          b.classList.add('v151-unified-primary');
+        } else if (labels.some(function(l){ return t.indexOf(l) !== -1; })) {
+          b.classList.add('v151-unified-btn');
+        }
+      });
+    } catch(e){}
+  }
+
+  document.addEventListener('click', async function(e){
+    try {
+      var delBtn = e.target && e.target.closest ? e.target.closest('[data-v149-del]') : null;
+      var editBtn = e.target && e.target.closest ? e.target.closest('[data-v149-edit]') : null;
+      if (!delBtn && !editBtn) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      var st = window.__rinawiState || {};
+      if (!Array.isArray(st.sales)) return;
+
+      async function saveAndRefresh(){
+        try {
+          if (typeof saveState === 'function') await saveState();
+          else if (typeof persistState === 'function') await persistState();
+          else {
+            var h = Object.assign({ 'Content-Type': 'application/json' }, window.__v94AdminHeaders || {});
+            var pin = localStorage.getItem('rinawi_admin_pin') || sessionStorage.getItem('rinawi_admin_pin') || '';
+            if (pin && !h['x-admin-pin']) h['x-admin-pin'] = pin;
+            await fetch('https://rinawi-kv.abdullahjaber1452003.workers.dev/api/admin/state', { method: 'POST', headers: h, body: JSON.stringify(st) });
+          }
+        } catch(err){}
+        var m = document.getElementById('v149CustModal');
+        if (m) m.remove();
+        if (typeof render === 'function') render();
+      }
+
+      if (delBtn) {
+        var idx = Number(delBtn.getAttribute('data-v149-del'));
+        if (idx < 0 || !st.sales[idx]) return;
+        if (!confirm('\u0647\u0644 \u062a\u0631\u064a\u062f \u062d\u0630\u0641 \u0647\u0630\u0647 \u0627\u0644\u062e\u062f\u0645\u0629 / \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0646\u0647\u0627\u0626\u064a\u0627\u064b\u061f')) return;
+        st.sales.splice(idx, 1);
+        await saveAndRefresh();
+        if (typeof showToast === 'function') showToast('\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u062e\u062f\u0645\u0629 \u0628\u0646\u062c\u0627\u062d \u2705');
+      } else if (editBtn) {
+        var eIdx = Number(editBtn.getAttribute('data-v149-edit'));
+        var s = st.sales[eIdx];
+        if (!s) return;
+        var curTitle = s.productName || s.itemName || s.title || s.summary || '';
+        var newTitle = prompt('\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641 / \u0627\u0644\u062e\u062f\u0645\u0629:', curTitle);
+        if (newTitle === null) return;
+        var curAmt = Number(s.totalSale || s.salePrice || s.total || 0);
+        var newAmt = prompt('\u0627\u0644\u0645\u0628\u0644\u063a ($):', curAmt);
+        if (newAmt === null) return;
+        var curPr = s.profit != null ? Number(s.profit) : (curAmt - Number(s.totalCost || 0));
+        var newPr = prompt('\u0627\u0644\u0631\u0628\u062d ($):', curPr);
+        if (newPr === null) return;
+        if (newTitle.trim()) { s.productName = newTitle.trim(); s.itemName = newTitle.trim(); }
+        if (!isNaN(Number(newAmt))) { s.totalSale = Number(newAmt); s.salePrice = Number(newAmt); }
+        if (!isNaN(Number(newPr))) { s.profit = Number(newPr); }
+        await saveAndRefresh();
+        if (typeof showToast === 'function') showToast('\u062a\u0645 \u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0628\u0646\u062c\u0627\u062d \u2705');
+      }
+    } catch(err){}
+  }, true);
+
+  window.addEventListener('load', function(){ setTimeout(unifyTopButtons, 400); setTimeout(unifyTopButtons, 1300); });
+  window.addEventListener('click', function(){ setTimeout(unifyTopButtons, 250); }, true);
 })();
 </script>
 </body>
