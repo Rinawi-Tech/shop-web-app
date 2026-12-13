@@ -7141,13 +7141,13 @@
 
     var sales = st.sales || [];
     var reps = (st.repairs || []).filter(function(r){ return !r.delivered; });
-    var debts = (st.debts || []).filter(function(d){ return !d.settled && Number(d.remainingUsd != null ? d.remainingUsd : ((Number(d.totalAmount)||0)-(Number(d.paidAmount)||0))) > 0.005; });
+    var debts = (st.debts || []).filter(function(d){ var r = d.remainingAmount != null ? Number(d.remainingAmount) : (d.remainingUsd != null ? Number(d.remainingUsd) : ((Number(d.totalAmount)||0)-(Number(d.paidAmount)||0))); return d.status !== "settled" && !d.settled && r > 0.005; });
     var subs = st.subscriptions || [];
     var ym = new Date().toISOString().slice(0, 7);
     var mSales = sales.filter(function(s){ return String(s.date || '').indexOf(ym) === 0; });
     var mRev = mSales.reduce(function(a,s){ return a + Number(s.totalSale || s.salePrice || 0); }, 0);
     var mProf = mSales.reduce(function(a,s){ return a + Number(s.profit != null ? s.profit : ((Number(s.totalSale||0)) - (Number(s.totalCost||0)))); }, 0);
-    var debtUsd = debts.reduce(function(a,d){ return a + Math.max(0, Number(d.remainingUsd != null ? d.remainingUsd : ((Number(d.totalAmount)||0)-(Number(d.paidAmount)||0)))); }, 0);
+    var debtUsd = debts.reduce(function(a,d){ var r = d.remainingAmount != null ? Number(d.remainingAmount) : (d.remainingUsd != null ? Number(d.remainingUsd) : ((Number(d.totalAmount)||0)-(Number(d.paidAmount)||0))); return a + Math.max(0, r); }, 0);
 
     var wrap = document.createElement('div');
     wrap.id = 'v140OverviewTop';
@@ -7273,6 +7273,44 @@
       buildTopCustomersCard();
     }
   }, 350);
+})();
+</script>
+<script id="v145DebtSync">
+(function(){
+  function syncDebtUi(){
+    try {
+      var btns = Array.from(document.querySelectorAll('.v140-hero-wrap button, .v140-quick button, button'));
+      btns.forEach(function(b){
+        var t = (b.textContent || '').trim();
+        if (t.indexOf('\u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && t.indexOf('\u0641\u062a\u062d') === -1 && b.closest && b.closest('.v140-hero-wrap')) {
+          b.style.display = 'none';
+        }
+      });
+      var cards = Array.from(document.querySelectorAll('div'));
+      cards.forEach(function(c){
+        if (!c.className || typeof c.className !== 'string') return;
+        if (c.className.indexOf('rounded-2xl') !== -1 && c.textContent && c.textContent.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0648\u0627\u0644\u0639\u0631\u0628\u0648\u0646') !== -1) {
+          c.style.display = 'none';
+        }
+      });
+      var kpis = Array.from(document.querySelectorAll('.v140-hero-wrap div, .v140-kpi-card'));
+      kpis.forEach(function(k){
+        var tx = k.textContent || '';
+        if (tx.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629') !== -1 && tx.indexOf('\u0641\u062a\u062d \u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && k.children && k.children.length <= 5 && !k.dataset.v145Click) {
+          k.dataset.v145Click = '1';
+          k.style.cursor = 'pointer';
+          k.addEventListener('click', function(){
+            var nav = Array.from(document.querySelectorAll('button, a')).find(function(el){
+              return el.textContent && el.textContent.indexOf('\u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646 \u0648\u0627\u0644\u0639\u0631\u0627\u0628\u064a\u0646') !== -1;
+            });
+            if (nav) nav.click();
+          });
+        }
+      });
+    } catch (e) {}
+  }
+  setInterval(syncDebtUi, 500);
+  setTimeout(syncDebtUi, 150);
 })();
 </script>
 </body>
