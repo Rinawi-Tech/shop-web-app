@@ -86,7 +86,7 @@
   }
 
   function getRate() {
-    return Number((STATE && STATE.settings && STATE.settings.lbpRate) || 89500) || 89500;
+    return Number((STATE && STATE.settings && STATE.settings.lbpRate) || 90000) || 90000;
   }
 
   function normAr(s) {

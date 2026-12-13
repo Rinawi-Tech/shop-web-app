@@ -7727,5 +7727,41 @@
   window.addEventListener('click', function(){ setTimeout(injectRestockButton, 250); }, true);
 })();
 </script>
+<script id="v147StockRequired">
+(function(){
+  document.addEventListener('click', function(e){
+    try {
+      var btn = e.target && e.target.closest ? e.target.closest('button') : null;
+      if (!btn) return;
+      var txt = (btn.textContent || '').trim();
+      if (txt.indexOf('\u0625\u0636\u0627\u0641\u0629') === -1 && txt.indexOf('\u062d\u0641\u0638 \u0627\u0644\u0645\u0646\u062a\u062c') === -1) return;
+      var formBox = btn.closest('form, div');
+      var stockInp = null;
+      if (formBox) {
+        stockInp = Array.from(document.querySelectorAll('input')).find(function(i){
+          return i.offsetParent !== null && i.placeholder && i.placeholder.indexOf('\u0627\u0644\u0643\u0645\u064a\u0629 \u0628\u0627\u0644\u0645\u062e\u0632\u0648\u0646') !== -1;
+        });
+      }
+      if (!stockInp) return;
+      var nameInp = Array.from(document.querySelectorAll('input')).find(function(i){
+        return i.offsetParent !== null && i.placeholder && i.placeholder.indexOf('\u0627\u0633\u0645 \u0627\u0644\u0645\u0646\u062a\u062c') !== -1;
+      });
+      if (nameInp && !nameInp.value.trim()) return;
+      if (stockInp.value.trim() === '' || isNaN(Number(stockInp.value)) || Number(stockInp.value) < 0) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        stockInp.style.borderColor = '#dc2626';
+        stockInp.style.backgroundColor = '#fef2f2';
+        stockInp.focus();
+        stockInp.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        if (typeof showToast === 'function') showToast('\u0627\u0644\u0631\u062c\u0627\u0621 \u0625\u062f\u062e\u0627\u0644 \u0627\u0644\u0643\u0645\u064a\u0629 \u0628\u0627\u0644\u0645\u062e\u0632\u0648\u0646 (\u0627\u0643\u062a\u0628 0 \u0625\u0630\u0627 \u0644\u0627 \u064a\u0648\u062c\u062f)');
+      } else {
+        stockInp.style.borderColor = '';
+        stockInp.style.backgroundColor = '';
+      }
+    } catch(err){}
+  }, true);
+})();
+</script>
 </body>
 </html>

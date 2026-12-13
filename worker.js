@@ -275,7 +275,7 @@ function ensureSettingsDefaults(db) {
   }
   if (!db.settings.subCategories || typeof db.settings.subCategories !== 'object') db.settings.subCategories = {};
   if (!Array.isArray(db.settings.staffPins)) db.settings.staffPins = [];
-  if (!db.settings.lbpRate || Number(db.settings.lbpRate) <= 0) db.settings.lbpRate = 89500;
+  if (!db.settings.lbpRate || Number(db.settings.lbpRate) <= 0) db.settings.lbpRate = 90000;
   if (!db.settings.delivery || typeof db.settings.delivery !== 'object') {
     db.settings.delivery = {
       enabled: true,
@@ -1729,7 +1729,7 @@ if (path === '/api/customer/ushare-done' && request.method === 'POST') {
       const p121 = normalizePhone(b121.customerPhone || '');
       if (p121 && env.WASENDER_TOKEN) {
         const to121 = p121.startsWith('961') ? p121 : '961' + p121.replace(/^0+/, '');
-        const rate = Number(b121.lbpRate || (db.settings && db.settings.lbpRate) || 89500) || 89500;
+        const rate = Number(b121.lbpRate || (db.settings && db.settings.lbpRate) || 90000) || 90000;
         const desc = String(b121.description || '\u0645\u0634\u062a\u0631\u064a\u0627\u062a').trim();
         const remUsd = Math.max(0, Number(b121.amount || 0));
         const paidUsd = Math.max(0, Number(b121.paidAmount || 0));
@@ -2102,7 +2102,7 @@ if (path === '/api/admin/debts/sync-customers' && request.method === 'POST') {
 if (path === '/api/admin/debts' && request.method === 'POST') {
   const body = await request.json().catch(() => ({}));
   db.debts = db.debts || [];
-  const rate = Number(body.lbpRate || (db.settings && db.settings.lbpRate) || 89500) || 89500;
+  const rate = Number(body.lbpRate || (db.settings && db.settings.lbpRate) || 90000) || 90000;
   const currency = String(body.currency || 'USD').toUpperCase() === 'LBP' ? 'LBP' : 'USD';
   let totalAmount = 0, paidAmount = 0, remainingAmount = 0, totalLbp = null, paidLbp = null, remainingLbp = null, status = 'open';
   if (currency === 'LBP') {
@@ -2157,7 +2157,7 @@ if (_v44PayM && request.method === 'POST') {
   const id = decodeURIComponent(_v44PayM[1]);
   const rec = (db.debts || []).find(d => d.id === id);
   if (!rec) return json({ error: '\u0627\u0644\u0633\u062c\u0644 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f' }, 404);
-  const rate = Number(body.lbpRate || rec.lbpRate || (db.settings && db.settings.lbpRate) || 89500) || 89500;
+  const rate = Number(body.lbpRate || rec.lbpRate || (db.settings && db.settings.lbpRate) || 90000) || 90000;
   const payCur = String(body.currency || rec.currency || 'USD').toUpperCase() === 'LBP' ? 'LBP' : 'USD';
   const rawAmt = Number(body.originalAmount ?? body.amount ?? body.amountUsd ?? 0);
   if (!(rawAmt > 0)) return json({ error: '\u0645\u0628\u0644\u063a \u063a\u064a\u0631 \u0635\u062d\u064a\u062d' }, 400);
@@ -2205,7 +2205,7 @@ if (_v44IdM && request.method === 'PATCH') {
   const rec = (db.debts || []).find(d => d.id === id);
   if (!rec) return json({ error: '\u0627\u0644\u0633\u062c\u0644 \u063a\u064a\u0631 \u0645\u0648\u062c\u0648\u062f' }, 404);
   const oldName = String(rec.customerName || '').trim().toLowerCase();
-  const rate = Number(body.lbpRate || rec.lbpRate || (db.settings && db.settings.lbpRate) || 89500) || 89500;
+  const rate = Number(body.lbpRate || rec.lbpRate || (db.settings && db.settings.lbpRate) || 90000) || 90000;
   if (body.customerName != null && String(body.customerName).trim()) rec.customerName = String(body.customerName).trim();
   if (body.customerPhone != null) rec.customerPhone = body.customerPhone ? normalizePhone(body.customerPhone) : '';
   if (body.title != null && String(body.title).trim()) rec.title = String(body.title).trim();
@@ -2277,8 +2277,8 @@ if (_v44IdM && request.method === 'DELETE') {
             createdAt: new Date().toISOString(),
             settledAt: remainingAmount <= 0 ? todayISO() : '',
             currency: body.currency === 'LBP' ? 'LBP' : 'USD',
-            lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 89500,
-            payments: paidAmount > 0 ? [{ id: 'PAY-' + Date.now(), date: todayISO(), amountUsd: paidAmount, currency: body.currency === 'LBP' ? 'LBP' : 'USD', originalAmount: Number(body.paidOriginal) || paidAmount, lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 89500, note: '\u062f\u0641\u0639\u0629 \u0623\u0648\u0644\u0649' }] : [],
+            lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 90000,
+            payments: paidAmount > 0 ? [{ id: 'PAY-' + Date.now(), date: todayISO(), amountUsd: paidAmount, currency: body.currency === 'LBP' ? 'LBP' : 'USD', originalAmount: Number(body.paidOriginal) || paidAmount, lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 90000, note: '\u062f\u0641\u0639\u0629 \u0623\u0648\u0644\u0649' }] : [],
           };
           db.debts.unshift(rec);
           db.debts = db.debts.slice(0, 300);
@@ -2305,7 +2305,7 @@ if (_v44IdM && request.method === 'DELETE') {
           rec.paidAmount = Number(Math.min(rec.totalAmount, (Number(rec.paidAmount) || 0) + payAmt).toFixed(2));
           rec.remainingAmount = Math.max(0, Number((rec.totalAmount - rec.paidAmount).toFixed(2)));
           if (!Array.isArray(rec.payments)) rec.payments = [];
-          rec.payments.unshift({ id: 'PAY-' + Date.now(), date: todayISO(), amountUsd: Number(payAmt.toFixed(2)), currency: body.currency === 'LBP' ? 'LBP' : 'USD', originalAmount: Number(body.originalAmount) || Number(payAmt.toFixed(2)), lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 89500, note: String(body.note || '').trim() });
+          rec.payments.unshift({ id: 'PAY-' + Date.now(), date: todayISO(), amountUsd: Number(payAmt.toFixed(2)), currency: body.currency === 'LBP' ? 'LBP' : 'USD', originalAmount: Number(body.originalAmount) || Number(payAmt.toFixed(2)), lbpRate: Number(body.lbpRate) || Number(db.settings?.lbpRate) || 90000, note: String(body.note || '').trim() });
           if (rec.remainingAmount <= 0) {
             rec.status = 'settled';
             rec.settledAt = todayISO();

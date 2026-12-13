@@ -340,7 +340,7 @@
     const debtRemPreview = document.getElementById('qiDebtRemPreview');
     const debtPayBox = document.getElementById('qiDebtPayBox');
     let qiPayMode = 'cash';
-    const getLbpRate = () => Number(STATE?.settings?.lbpRate) || 89500;
+    const getLbpRate = () => Number(STATE?.settings?.lbpRate) || 90000;
 
     const updateCustDebtSummary = () => {
       if (!debtSummaryEl) return;
@@ -642,7 +642,7 @@
       const v = parseDec(val);
       if (v <= 0) return;
       const provName = qCat === 'alfa' ? 'ألفا' : 'تاتش';
-      const lbpRate = Number(STATE?.settings?.lbpRate) || 89500;
+      const lbpRate = Number(STATE?.settings?.lbpRate) || 90000;
       const { totalLbp, splitText } = calcTelecomLbp(v);
       const usdPrice = Number((totalLbp / lbpRate).toFixed(2));
       addToCart({ id: '', name: `تعبئة رصيد ${provName} $${v}`, price: usdPrice, cashback: 0 });
@@ -931,7 +931,7 @@
         </div>
         <div class="bg-emerald-50/70 border border-emerald-200 p-3 rounded-2xl space-y-1.5">
           <label class="block font-black text-emerald-900">💵 سعر صرف الدولار بالليرة اللبنانية (لواجهة الزبون):</label>
-          <input id="cLbp" type="number" min="1000" step="500" value="${Number(s.lbpRate) || 89500}" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-black text-sm" />
+          <input id="cLbp" type="number" min="1000" step="500" value="${Number(s.lbpRate) || 90000}" class="w-full bg-white border border-emerald-300 rounded-xl px-3 py-2 font-black text-sm" />
         </div>
         <textarea id="cStf" rows="2" placeholder="أحمد:4455" class="w-full border rounded-xl px-2.5 py-1.5">${esc(staff.map(x => x.name + ':' + x.pin).join('\n'))}</textarea>
         <button type="submit" class="w-full py-2.5 rounded-xl bg-slate-900 text-white font-black">حفظ ✓</button>
@@ -941,7 +941,7 @@
     document.getElementById('v30CfgF').onsubmit = async (ev) => {
       ev.preventDefault();
       const staffPins = document.getElementById('cStf').value.split(/\n+/).map(l => l.trim()).filter(Boolean).map(l => { const [name, pin] = l.split(/[:\-=]/).map(x => x.trim()); return (name && pin && pin.length >= 4) ? { name, pin, active: true } : null; }).filter(Boolean);
-      const lbpRate = Math.max(1000, Math.round(Number(document.getElementById('cLbp')?.value) || 89500));
+      const lbpRate = Math.max(1000, Math.round(Number(document.getElementById('cLbp')?.value) || 90000));
       await api('/api/admin/settings', 'PUT', { lbpRate, stamps: { enabled: true, target: Number(document.getElementById('cStT').value) || 5, rewardText: document.getElementById('cStR').value.trim() }, location: { enabled: document.getElementById('cLEn').checked, lat: document.getElementById('cLat').value.trim(), lng: document.getElementById('cLng').value.trim(), radiusMeters: Number(document.getElementById('cRad').value) || 500, mapsUrl: document.getElementById('cMap').value.trim(), welcomeMsg: document.getElementById('cMsg').value.trim() }, staffPins });
       toast('تم الحفظ ✓'); closeBox(); triggerRefresh();
     };
