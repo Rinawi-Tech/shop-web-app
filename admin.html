@@ -7279,22 +7279,23 @@
 (function(){
   function syncDebtUi(){
     try {
-      var btns = Array.from(document.querySelectorAll('.v140-hero-wrap button, .v140-quick button, button'));
-      btns.forEach(function(b){
+      Array.from(document.querySelectorAll('button')).forEach(function(b){
         var t = (b.textContent || '').trim();
-        if (t.indexOf('\u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && t.indexOf('\u0641\u062a\u062d') === -1 && b.closest && b.closest('.v140-hero-wrap')) {
+        if (t.indexOf('\u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && t.indexOf('\u0641\u062a\u062d') === -1 && !b.closest('aside') && !b.closest('nav')) {
           b.style.display = 'none';
         }
       });
-      var cards = Array.from(document.querySelectorAll('div'));
-      cards.forEach(function(c){
+      Array.from(document.querySelectorAll('div')).forEach(function(c){
         if (!c.className || typeof c.className !== 'string') return;
-        if (c.className.indexOf('rounded-2xl') !== -1 && c.textContent && c.textContent.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0648\u0627\u0644\u0639\u0631\u0628\u0648\u0646') !== -1) {
-          c.style.display = 'none';
+        if (c.className.indexOf('rounded-2xl') !== -1 && c.textContent) {
+          if (c.textContent.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0648\u0627\u0644\u0639\u0631\u0628\u0648\u0646') !== -1) {
+            c.style.display = 'none';
+          } else if (c.textContent.indexOf('\u0642\u064a\u0645\u0629 \u0627\u0644\u0628\u0636\u0627\u0639\u0629 \u0648\u062a\u0646\u0628\u064a\u0647\u0627\u062a \u0627\u0644\u0645\u062e\u0632\u0648\u0646') !== -1) {
+            c.style.gridColumn = '1 / -1';
+          }
         }
       });
-      var kpis = Array.from(document.querySelectorAll('.v140-hero-wrap div, .v140-kpi-card'));
-      kpis.forEach(function(k){
+      Array.from(document.querySelectorAll('div')).forEach(function(k){
         var tx = k.textContent || '';
         if (tx.indexOf('\u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629') !== -1 && tx.indexOf('\u0641\u062a\u062d \u062f\u0641\u062a\u0631 \u0627\u0644\u062f\u064a\u0648\u0646') !== -1 && k.children && k.children.length <= 5 && !k.dataset.v145Click) {
           k.dataset.v145Click = '1';
