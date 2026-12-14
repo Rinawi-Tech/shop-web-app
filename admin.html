@@ -8360,45 +8360,34 @@
 
       Array.from(document.querySelectorAll('div')).forEach(function(card){
         var tx = card.textContent || '';
-        if (card.children.length > 5 || tx.length > 160) return;
-        if (tx.indexOf('\u0623\u0631\u0628\u0627\u062d \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1) {
-          var htmlStr = card.innerHTML;
-          card.innerHTML = htmlStr.replace(/(\$[0-9.,]+|[0-9.,]+\$)/g, function(m, g, offset){
-            return m;
-          });
-          var spans = card.querySelectorAll('span, strong, div');
-          spans.forEach(function(sp){
-            if (sp.children.length === 0 && sp.textContent) {
-              if (sp.textContent.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1) {
-                sp.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + curSalesProf.toFixed(2);
-              } else if (sp.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1) {
-                sp.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + prevSalesProf.toFixed(2);
-              }
-            }
-          });
-        } else if (tx.indexOf('\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0628\u062d') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1) {
-          var totCur = curSalesProf + curRepProf;
-          var totPrev = prevSalesProf + prevRepProf;
-          card.querySelectorAll('span, strong, div').forEach(function(sp){
-            if (sp.children.length === 0 && sp.textContent) {
-              if (sp.textContent.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1) {
-                sp.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + totCur.toFixed(2);
-              } else if (sp.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1) {
-                sp.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + totPrev.toFixed(2);
-              }
-            }
-          });
-        }
+        if (card.children.length > 6 || tx.length > 180) return;
+        var isSalesProf = tx.indexOf('\u0623\u0631\u0628\u0627\u062d \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1;
+        var isTotProf = tx.indexOf('\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0628\u062d') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1;
+        if (!isSalesProf && !isTotProf) return;
+        var valCur = isSalesProf ? curSalesProf : (curSalesProf + curRepProf);
+        var valPrev = isSalesProf ? prevSalesProf : (prevSalesProf + prevRepProf);
+        Array.from(card.querySelectorAll('div, span, p')).forEach(function(row){
+          var rt = (row.textContent || '').trim();
+          if (row.children.length <= 2 && rt.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1 && rt.length < 40) {
+            var numEl = row.querySelector('strong, span:last-child');
+            if (numEl && numEl !== row && numEl.textContent.indexOf('\u0647\u0630\u0627') === -1) numEl.textContent = '$' + valCur.toFixed(2);
+            else if (row.children.length === 0) row.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + valCur.toFixed(2);
+          } else if (row.children.length <= 2 && rt.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1 && rt.length < 40) {
+            var pEl = row.querySelector('strong, span:last-child');
+            if (pEl && pEl !== row && pEl.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a') === -1) pEl.textContent = '$' + valPrev.toFixed(2);
+            else if (row.children.length === 0) row.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + valPrev.toFixed(2);
+          }
+        });
       });
 
-      // 2. Force re-render of Top Customers & Recent Sales & Top 3 Products if sales signature changed
       var topCard = document.getElementById('v148TopCustCard');
-      if (topCard && topCard.dataset.v153Sig !== sig) {
+      if (topCard && topCard.dataset.v153Sig && topCard.dataset.v153Sig !== sig) {
         topCard.remove();
         var ordersCard = document.getElementById('v145OverviewOrders');
         if (ordersCard) ordersCard.remove();
         var wRow = document.getElementById('v150WidgetsRow');
         if (wRow) wRow.remove();
+        setTimeout(function(){ window.dispatchEvent(new Event('load')); }, 40);
       }
       setTimeout(function(){
         var tc = document.getElementById('v148TopCustCard');
