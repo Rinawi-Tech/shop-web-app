@@ -196,25 +196,90 @@
     ]
   }
   </script>
+
 <script id="webmcp-tools">
-if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
-  try {
-    navigator.modelContext.registerTool({
-      name: 'get_rinawi_tech_info',
-      description: 'Get Rinawi Tech store services, repair info, pricing link, and WhatsApp contact',
-      inputSchema: { type: 'object', properties: {} },
-      execute: async function() {
-        return {
-          name: 'Rinawi Tech',
-          url: 'https://rinawitech.com/',
-          pricing: 'https://rinawitech.com/pricing.html',
-          phone: '+96171906604',
-          whatsapp: 'https://wa.me/96171906604'
-        };
+(function () {
+  if (typeof navigator === 'undefined' || !('modelContext' in navigator) || typeof navigator.modelContext.registerTool !== 'function') return;
+
+  const text = (obj) => ({ content: [{ type: 'text', text: JSON.stringify(obj) }] });
+  const WORKER = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
+
+  const tools = [
+    {
+      name: 'get_service_pricing',
+      description: 'Get starting prices (USD) for repair, accessories, and Alfa recharge services at Rinawi Tech.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          category: { type: 'string', description: 'e.g. "phone repair", "laptop repair", "Alfa recharge"' }
+        }
+      },
+      annotations: { readOnlyHint: true },
+      async execute({ category }) {
+        return text({
+          shop: 'Rinawi Tech',
+          currency: 'USD',
+          category: category || 'all',
+          pricingPage: 'https://rinawitech.com/pricing.html',
+          whatsapp: 'https://wa.me/96171906604',
+          startingPrices: {
+            diagnostics: 5,
+            softwareService: 10,
+            hardwareRepair: 15,
+            accessories: 5,
+            alfaRecharge: 5
+          }
+        });
       }
-    });
-  } catch (e) {}
-}
+    },
+    {
+      name: 'track_repair',
+      description: 'Look up Rinawi Tech repair tracking info and contact link.',
+      inputSchema: {
+        type: 'object',
+        properties: { orderId: { type: 'string', description: 'Repair order / tracking number' } },
+        required: ['orderId']
+      },
+      annotations: { readOnlyHint: true },
+      async execute({ orderId }) {
+        try {
+          const res = await fetch(WORKER + '/api/public/state');
+          const data = await res.json();
+          const rep = (data.repairs || []).find(r => String(r.id || r.code || '') === String(orderId));
+          return text(rep || { orderId, status: 'Check in Repair tab at https://rinawitech.com/', whatsapp: 'https://wa.me/96171906604' });
+        } catch (e) {
+          return text({ orderId, portal: 'https://rinawitech.com/', whatsapp: 'https://wa.me/96171906604' });
+        }
+      }
+    },
+    {
+      name: 'search_products',
+      description: 'Search the Rinawi Tech electronics store catalog (phones, accessories, laptops, Alfa bundles).',
+      inputSchema: {
+        type: 'object',
+        properties: { query: { type: 'string' } },
+        required: ['query']
+      },
+      annotations: { readOnlyHint: true },
+      async execute({ query }) {
+        try {
+          const res = await fetch(WORKER + '/api/public/state');
+          const data = await res.json();
+          const q = String(query || '').toLowerCase();
+          const matches = (data.products || []).filter(p => String(p.name || p.title || '').toLowerCase().includes(q)).slice(0, 10);
+          return text({ query, count: matches.length, products: matches });
+        } catch (e) {
+          return text({ query, storeUrl: 'https://rinawitech.com/' });
+        }
+      }
+    }
+  ];
+
+  tools.forEach((t) => {
+    try { navigator.modelContext.registerTool(t); }
+    catch (e) { console.warn('WebMCP register failed:', t.name, e); }
+  });
+})();
 </script>
 </head>
 <body class="min-h-screen bg-[#f4f7fb] text-slate-900">
