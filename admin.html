@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v155';
+  var CUR = 'v156';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '155';
+    const APP_VERSION = '156';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -8568,6 +8568,53 @@
 
   window.addEventListener('load', function(){ setTimeout(safeRun, 900); setTimeout(safeRun, 2200); });
   window.__pendingDebtPay = null;
+  function findDebtPhoneAndName(id, btn){
+    var st = window.__rinawiState || (typeof ADMIN_STATE !== 'undefined' ? ADMIN_STATE : {});
+    var debts = Array.isArray(st.debts) ? st.debts : [];
+    var d = debts.find(function(x){ return String(x.id) === String(id); }) || {};
+    var ph = d.customerPhone || d.phone || d.mobile || '';
+    var nm = d.customerName || d.name || '';
+    var custs = Array.isArray(st.customers) ? st.customers : [];
+    if (!ph && d.customerId) {
+      var c1 = custs.find(function(x){ return String(x.id) === String(d.customerId); });
+      if (c1) { ph = c1.phone || ''; if (!nm) nm = c1.name || ''; }
+    }
+    if (!ph && nm) {
+      var nNorm = nm.trim().toLowerCase();
+      var c2 = custs.find(function(x){ return (x.name || '').trim().toLowerCase() === nNorm; });
+      if (c2) ph = c2.phone || '';
+    }
+    if (!ph && nm && Array.isArray(st.sales)) {
+      var sNorm = nm.trim().toLowerCase();
+      var s1 = st.sales.find(function(x){ return (x.customerName || '').trim().toLowerCase() === sNorm && (x.customerPhone || x.phone); });
+      if (s1) ph = s1.customerPhone || s1.phone || '';
+    }
+    if (!ph && btn && btn.closest) {
+      var card = btn.closest('.bg-white, .rounded-2xl, tr, div');
+      if (card) {
+        var m = (card.textContent || '').match(/(?:\+?961|0)?\s*(?:3|70|71|76|78|79|81)\s*\d{6}/);
+        if (m) ph = m[0].replace(/\s+/g, '');
+      }
+    }
+    return { phone: ph, name: nm };
+  }
+
+  function showWaBanner(waUrl, label){
+    try {
+      var old = document.getElementById('v156WaBanner');
+      if (old) old.remove();
+      var b = document.createElement('div');
+      b.id = 'v156WaBanner';
+      b.setAttribute('dir', 'rtl');
+      b.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.28);display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;';
+      b.innerHTML = '<span>\u2705 \u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u0641\u0639\u0629!</span>' +
+        '<a href="' + waUrl + '" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:7px 14px;border-radius:10px;text-decoration:none;font-weight:800;">\ud83d\udcf2 ' + label + '</a>' +
+        '<button type="button" onclick="this.parentElement.remove()" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0 4px;">\u2715</button>';
+      document.body.appendChild(b);
+      setTimeout(function(){ if (b && b.parentElement) b.remove(); }, 18000);
+    } catch(e){}
+  }
+
   document.addEventListener('click', function(e){
     try {
       var btn = e.target && e.target.closest ? e.target.closest('.pay-debt-btn') : null;
@@ -8575,16 +8622,8 @@
       var id = btn.getAttribute('data-paydebt') || '';
       var rem = Number(btn.getAttribute('data-rem') || 0);
       var title = btn.getAttribute('data-title') || '';
-      var st = window.__rinawiState || (typeof ADMIN_STATE !== 'undefined' ? ADMIN_STATE : {});
-      var debts = Array.isArray(st.debts) ? st.debts : [];
-      var d = debts.find(function(x){ return String(x.id) === String(id); }) || {};
-      var ph = d.customerPhone || d.phone || '';
-      var nm = d.customerName || d.name || '';
-      if (!ph && nm && Array.isArray(st.customers)) {
-        var c = st.customers.find(function(x){ return (x.name || '').trim() === nm.trim(); });
-        if (c) ph = c.phone || '';
-      }
-      window.__pendingDebtPay = { id: id, rem: rem, title: title, phone: ph, name: nm };
+      var found = findDebtPhoneAndName(id, btn);
+      window.__pendingDebtPay = { id: id, rem: rem, title: title, phone: found.phone, name: found.name };
     } catch(err){}
   }, true);
 
@@ -8592,7 +8631,10 @@
     try {
       if (!e.target || e.target.id !== 'payDebtModalForm') return;
       var info = window.__pendingDebtPay;
-      if (!info || !info.phone) return;
+      if (!info || !info.phone) {
+        if (typeof showToast === 'function') showToast('\u0644\u0645 \u064a\u062a\u0645 \u0627\u0644\u0639\u062b\u0648\u0631 \u0639\u0644\u0649 \u0631\u0642\u0645 \u0647\u0627\u062a\u0641 \u0627\u0644\u0632\u0628\u0648\u0646 \u0644\u0641\u062a\u062d \u0648\u0627\u062a\u0633\u0627\u0628', 'error');
+        return;
+      }
       var raw = String((document.getElementById('payDebtAmtIn') || {}).value || '0').replace(',', '.');
       var amt = parseFloat(raw) || 0;
       if (amt <= 0) return;
@@ -8602,15 +8644,23 @@
       var who = info.name ? (' ' + info.name) : '';
       var ttl = info.title ? (' (' + info.title + ')') : '';
       var msg = '';
-      if (newRem <= 0.005) {
+      var isFull = newRem <= 0.005;
+      if (isFull) {
         msg = '\u0645\u0631\u062d\u0628\u0627\u064b' + who + '\u060c \u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0628\u0644\u063a $' + amt.toFixed(2) + ' \u0648\u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u0627\u0644\u062f\u064a\u0646' + ttl + ' \u0628\u0646\u062c\u0627\u062d \u2705\n\u0634\u0643\u0631\u0627\u064b \u0644\u062a\u0639\u0627\u0645\u0644\u0643 \u0645\u0639 Rinawi Tech \ud83d\udc99\nhttps://rinawitech.com/';
       } else {
         msg = '\u0645\u0631\u062d\u0628\u0627\u064b' + who + '\u060c \u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 $' + amt.toFixed(2) + ' \u0645\u0646 \u062d\u0633\u0627\u0628' + ttl + '\u060c \u0627\u0644\u0645\u062a\u0628\u0642\u064a: $' + newRem.toFixed(2) + ' \u2705\nRinawi Tech \ud83d\udc99';
       }
-      window.open('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg), '_blank', 'noopener');
+      var waUrl = 'https://wa.me/' + digits + '?text=' + encodeURIComponent(msg);
+      showWaBanner(waUrl, isFull ? '\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0633\u062f\u0627\u062f \u0627\u0644\u0643\u0627\u0645\u0644' : '\u0625\u0631\u0633\u0627\u0644 \u0625\u064a\u0635\u0627\u0644 \u0627\u0644\u062f\u0641\u0639\u0629');
+      var a = document.createElement('a');
+      a.href = waUrl;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
     } catch(err){}
   }, true);
-
   window.addEventListener('click', function(){ setTimeout(refreshDashboardData, 450); }, true);
 })();
 </script>
