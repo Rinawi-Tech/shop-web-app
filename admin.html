@@ -8304,5 +8304,185 @@
   window.addEventListener('click', function(){ setTimeout(applyExecutivePolish, 350); }, true);
 })();
 </script>
+<script id="v153LiveSync">
+(function(){
+  var API_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
+  function getHeaders(){
+    var h = Object.assign({ 'Content-Type': 'application/json' }, window.__v94AdminHeaders || {});
+    var pin = localStorage.getItem('rinawi_admin_pin') || sessionStorage.getItem('rinawi_admin_pin') || '';
+    if (pin && !h['x-admin-pin']) h['x-admin-pin'] = pin;
+    return h;
+  }
+
+  function calcSaleProfit(s){
+    var rev = Number(s.totalSale || s.salePrice || s.total || s.amount || 0);
+    if (s.profit != null && Number(s.profit) !== 0) return Number(s.profit);
+    var cost = Number(s.totalCost != null ? s.totalCost : (s.costPrice != null ? s.costPrice : (s.cost || 0)));
+    if (cost > 0) return rev - cost;
+    if (Array.isArray(s.items) && s.items.length) {
+      var itemProf = s.items.reduce(function(sum, it){
+        var q = Math.max(1, Number(it.qty || 1));
+        var p = Number(it.price || it.salePrice || 0);
+        var c = Number(it.costPrice != null ? it.costPrice : (it.cost || 0));
+        return sum + (it.profit != null ? Number(it.profit) : (c > 0 ? (p - c) * q : 0));
+      }, 0);
+      if (itemProf !== 0) return itemProf;
+    }
+    return Number(s.profit || 0);
+  }
+
+  function refreshDashboardData(){
+    try {
+      var st = window.__rinawiState || (typeof db !== 'undefined' ? db : {}) || {};
+      var sales = st.sales || [];
+      var reps = st.repairs || [];
+      var sig = sales.length + '|' + sales.reduce(function(a,s){ return a + Number(s.totalSale || s.salePrice || s.total || 0); }, 0).toFixed(2);
+
+      // 1. Update Monthly Profits Comparison cards live
+      var now = new Date();
+      var ymCur = now.toISOString().slice(0, 7);
+      var prevDate = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+      var ymPrev = prevDate.toISOString().slice(0, 7);
+
+      var curSalesProf = 0, prevSalesProf = 0, curRepProf = 0, prevRepProf = 0;
+      sales.forEach(function(s){
+        var d = String(s.date || s.createdAt || '').slice(0, 7);
+        var p = calcSaleProfit(s);
+        if (d === ymCur) curSalesProf += p;
+        else if (d === ymPrev) prevSalesProf += p;
+      });
+      reps.forEach(function(r){
+        var d = String(r.deliveredAt || r.date || r.createdAt || '').slice(0, 7);
+        var p = r.profit != null ? Number(r.profit) : (Number(r.price || r.cost || 0) - Number(r.partsCost || 0));
+        if (d === ymCur) curRepProf += Math.max(0, p);
+        else if (d === ymPrev) prevRepProf += Math.max(0, p);
+      });
+
+      Array.from(document.querySelectorAll('div')).forEach(function(card){
+        var tx = card.textContent || '';
+        if (card.children.length > 5 || tx.length > 160) return;
+        if (tx.indexOf('\u0623\u0631\u0628\u0627\u062d \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1) {
+          var htmlStr = card.innerHTML;
+          card.innerHTML = htmlStr.replace(/(\$[0-9.,]+|[0-9.,]+\$)/g, function(m, g, offset){
+            return m;
+          });
+          var spans = card.querySelectorAll('span, strong, div');
+          spans.forEach(function(sp){
+            if (sp.children.length === 0 && sp.textContent) {
+              if (sp.textContent.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1) {
+                sp.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + curSalesProf.toFixed(2);
+              } else if (sp.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1) {
+                sp.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + prevSalesProf.toFixed(2);
+              }
+            }
+          });
+        } else if (tx.indexOf('\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0628\u062d') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1) {
+          var totCur = curSalesProf + curRepProf;
+          var totPrev = prevSalesProf + prevRepProf;
+          card.querySelectorAll('span, strong, div').forEach(function(sp){
+            if (sp.children.length === 0 && sp.textContent) {
+              if (sp.textContent.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1) {
+                sp.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + totCur.toFixed(2);
+              } else if (sp.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1) {
+                sp.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + totPrev.toFixed(2);
+              }
+            }
+          });
+        }
+      });
+
+      // 2. Force re-render of Top Customers & Recent Sales & Top 3 Products if sales signature changed
+      var topCard = document.getElementById('v148TopCustCard');
+      if (topCard && topCard.dataset.v153Sig !== sig) {
+        topCard.remove();
+        var ordersCard = document.getElementById('v145OverviewOrders');
+        if (ordersCard) ordersCard.remove();
+        var wRow = document.getElementById('v150WidgetsRow');
+        if (wRow) wRow.remove();
+      }
+      setTimeout(function(){
+        var tc = document.getElementById('v148TopCustCard');
+        if (tc) tc.dataset.v153Sig = sig;
+      }, 200);
+    } catch(e){}
+  }
+
+  // Intercept delete/edit inside v149CustModal so it persists via /api/admin/sales/:id AND /api/admin/state
+  document.addEventListener('click', async function(e){
+    try {
+      var delBtn = e.target && e.target.closest ? e.target.closest('[data-v149-del]') : null;
+      var editBtn = e.target && e.target.closest ? e.target.closest('[data-v149-edit]') : null;
+      if (!delBtn && !editBtn) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+
+      var st = window.__rinawiState || {};
+      var realDb = (typeof db !== 'undefined' && db && Array.isArray(db.sales)) ? db : st;
+      if (!Array.isArray(st.sales)) return;
+
+      async function persistAll(method, saleObj){
+        var h = getHeaders();
+        try {
+          if (saleObj && saleObj.id) {
+            await fetch(API_URL + '/api/admin/sales/' + encodeURIComponent(saleObj.id), {
+              method: method,
+              headers: h,
+              body: method === 'PUT' ? JSON.stringify(saleObj) : undefined
+            });
+          }
+        } catch(err){}
+        try {
+          if (typeof saveState === 'function') await saveState();
+          else if (typeof persistState === 'function') await persistState();
+          else await fetch(API_URL + '/api/admin/state', { method: 'POST', headers: h, body: JSON.stringify(realDb) });
+        } catch(err){}
+        var m = document.getElementById('v149CustModal');
+        if (m) m.remove();
+        if (typeof render === 'function') render();
+        setTimeout(refreshDashboardData, 350);
+      }
+
+      if (delBtn) {
+        var idx = Number(delBtn.getAttribute('data-v149-del'));
+        var targetSale = st.sales[idx];
+        if (!targetSale) return;
+        if (!confirm('\u0647\u0644 \u062a\u0631\u064a\u062f \u062d\u0630\u0641 \u0647\u0630\u0647 \u0627\u0644\u062e\u062f\u0645\u0629 / \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629 \u0646\u0647\u0627\u0626\u064a\u0627\u064b\u061f')) return;
+        st.sales.splice(idx, 1);
+        if (realDb !== st && Array.isArray(realDb.sales)) {
+          var dbIdx = targetSale.id ? realDb.sales.findIndex(function(x){ return x.id === targetSale.id; }) : idx;
+          if (dbIdx >= 0) realDb.sales.splice(dbIdx, 1);
+        }
+        await persistAll('DELETE', targetSale);
+        if (typeof showToast === 'function') showToast('\u062a\u0645 \u062d\u0630\u0641 \u0627\u0644\u062e\u062f\u0645\u0629 \u0648\u062d\u0641\u0638 \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u2705');
+      } else if (editBtn) {
+        var eIdx = Number(editBtn.getAttribute('data-v149-edit'));
+        var s = st.sales[eIdx];
+        if (!s) return;
+        var curTitle = s.productName || s.itemName || s.title || s.summary || '';
+        var newTitle = prompt('\u0627\u0633\u0645 \u0627\u0644\u0635\u0646\u0641 / \u0627\u0644\u062e\u062f\u0645\u0629:', curTitle);
+        if (newTitle === null) return;
+        var curAmt = Number(s.totalSale || s.salePrice || s.total || 0);
+        var newAmt = prompt('\u0627\u0644\u0645\u0628\u0644\u063a ($):', curAmt);
+        if (newAmt === null) return;
+        var curPr = calcSaleProfit(s);
+        var newPr = prompt('\u0627\u0644\u0631\u0628\u062d ($):', curPr);
+        if (newPr === null) return;
+        if (newTitle.trim()) { s.productName = newTitle.trim(); s.itemName = newTitle.trim(); }
+        if (!isNaN(Number(newAmt))) { s.totalSale = Number(newAmt); s.salePrice = Number(newAmt); }
+        if (!isNaN(Number(newPr))) { s.profit = Number(newPr); }
+        if (realDb !== st && Array.isArray(realDb.sales)) {
+          var dbItem = s.id ? realDb.sales.find(function(x){ return x.id === s.id; }) : realDb.sales[eIdx];
+          if (dbItem) Object.assign(dbItem, s);
+        }
+        await persistAll('PUT', s);
+        if (typeof showToast === 'function') showToast('\u062a\u0645 \u062a\u0639\u062f\u064a\u0644 \u0627\u0644\u062e\u062f\u0645\u0629 \u0648\u062d\u0641\u0638 \u0627\u0644\u062a\u063a\u064a\u064a\u0631 \u2705');
+      }
+    } catch(err){}
+  }, true);
+
+  window.addEventListener('load', function(){ setTimeout(refreshDashboardData, 900); setTimeout(refreshDashboardData, 2000); });
+  window.addEventListener('click', function(){ setTimeout(refreshDashboardData, 450); }, true);
+})();
+</script>
 </body>
 </html>
