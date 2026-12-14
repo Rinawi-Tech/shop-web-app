@@ -196,6 +196,26 @@
     ]
   }
   </script>
+<script id="webmcp-tools">
+if (typeof navigator !== 'undefined' && navigator.modelContext && typeof navigator.modelContext.registerTool === 'function') {
+  try {
+    navigator.modelContext.registerTool({
+      name: 'get_rinawi_tech_info',
+      description: 'Get Rinawi Tech store services, repair info, pricing link, and WhatsApp contact',
+      inputSchema: { type: 'object', properties: {} },
+      execute: async function() {
+        return {
+          name: 'Rinawi Tech',
+          url: 'https://rinawitech.com/',
+          pricing: 'https://rinawitech.com/pricing.html',
+          phone: '+96171906604',
+          whatsapp: 'https://wa.me/96171906604'
+        };
+      }
+    });
+  } catch (e) {}
+}
+</script>
 </head>
 <body class="min-h-screen bg-[#f4f7fb] text-slate-900">
   <!-- Promo Banner -->
