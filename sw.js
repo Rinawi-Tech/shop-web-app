@@ -1,4 +1,4 @@
-const CACHE_NAME = 'rinawi-v154';
+const CACHE_NAME = 'rinawi-v155';
 const STATIC_ASSETS = ['./', './index.html', './admin.html', './cashier.html', './manifest.json'];
 
 self.addEventListener('install', (e) => {
