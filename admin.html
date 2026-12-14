@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v151';
+  var CUR = 'v152';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '151';
+    const APP_VERSION = '152';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -8323,18 +8323,52 @@
   }
 
   function getYm(raw){
-    var s = String(raw || '').trim();
+    if (raw == null || raw === '') return '';
+    if (typeof raw === 'number' || /^\d{10,13}$/.test(String(raw).trim())) {
+      var n = Number(raw);
+      if (n < 1e12) n *= 1000;
+      var dt = new Date(n);
+      if (!isNaN(dt.getTime())) return dt.getFullYear() + '-' + String(dt.getMonth() + 1).padStart(2, '0');
+    }
+    var s = String(raw).trim();
     if (/^\d{4}-\d{2}/.test(s)) return s.slice(0, 7);
     var m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})/);
     if (m) return m[3] + '-' + (m[2].length === 1 ? '0' + m[2] : m[2]);
+    var p = new Date(s);
+    if (!isNaN(p.getTime())) return p.getFullYear() + '-' + String(p.getMonth() + 1).padStart(2, '0');
     return '';
   }
 
   function calcSaleProfit(s){
     if (s && s.profit != null && s.profit !== '') return Number(s.profit) || 0;
-    var tot = Number((s && (s.totalSale || s.salePrice || s.total)) || 0);
+    var tot = Number((s && (s.totalSale || s.salePrice || s.total || s.amount)) || 0);
     var cost = Number((s && (s.totalCost || s.cost)) || 0);
     return tot - cost;
+  }
+
+  function updateCardNumbers(card, valCur, valPrev){
+    var walker = document.createTreeWalker(card, NodeFilter.SHOW_TEXT, null, false);
+    var nodes = [];
+    var n;
+    while ((n = walker.nextNode())) {
+      if (n.nodeValue && n.nodeValue.trim()) nodes.push(n);
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      var txt = nodes[i].nodeValue;
+      if (txt.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1) {
+        if (/[\d.]+\s*\$|\$\s*[\d.]+/.test(txt)) {
+          nodes[i].nodeValue = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + valCur.toFixed(2);
+        } else if (i + 1 < nodes.length && /[\d.]/.test(nodes[i + 1].nodeValue)) {
+          nodes[i + 1].nodeValue = valCur.toFixed(2) + '$';
+        }
+      } else if (txt.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a') !== -1 && txt.indexOf('\u0645\u0642\u0627\u0628\u0644') === -1) {
+        if (/[\d.]+\s*\$|\$\s*[\d.]+/.test(txt)) {
+          nodes[i].nodeValue = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + valPrev.toFixed(2);
+        } else if (i + 1 < nodes.length && /[\d.]/.test(nodes[i + 1].nodeValue)) {
+          nodes[i + 1].nodeValue = valPrev.toFixed(2) + '$';
+        }
+      }
+    }
   }
 
   function refreshDashboardData(){
@@ -8345,19 +8379,19 @@
       var subs = Array.isArray(st.subscriptions) ? st.subscriptions : [];
 
       var now = new Date();
-      var ymCur = now.toISOString().slice(0, 7);
+      var ymCur = now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0');
       var prevD = new Date(now.getFullYear(), now.getMonth() - 1, 1);
       var ymPrev = prevD.getFullYear() + '-' + String(prevD.getMonth() + 1).padStart(2, '0');
 
       var curSalesProf = 0, prevSalesProf = 0, curRepProf = 0, prevRepProf = 0;
       sales.forEach(function(s){
-        var d = getYm(s.date || s.createdAt);
+        var d = getYm(s.date || s.createdAt || s.timestamp || s.updatedAt);
         var p = calcSaleProfit(s);
         if (d === ymCur) curSalesProf += p;
         else if (d === ymPrev) prevSalesProf += p;
       });
       reps.forEach(function(r){
-        var d = getYm(r.deliveredAt || r.date || r.createdAt);
+        var d = getYm(r.deliveredAt || r.date || r.createdAt || r.updatedAt);
         var p = r.profit != null ? Number(r.profit) : (Number(r.price || r.cost || 0) - Number(r.partsCost || 0));
         if (d === ymCur) curRepProf += Math.max(0, p);
         else if (d === ymPrev) prevRepProf += Math.max(0, p);
@@ -8365,27 +8399,17 @@
 
       Array.from(document.querySelectorAll('div')).forEach(function(card){
         var tx = card.textContent || '';
-        if (card.children.length > 6 || tx.length > 180) return;
+        if (tx.length > 220 || card.children.length > 8) return;
         var isSalesProf = tx.indexOf('\u0623\u0631\u0628\u0627\u062d \u0627\u0644\u0645\u0628\u064a\u0639\u0627\u062a') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1;
         var isTotProf = tx.indexOf('\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0631\u0628\u062d') !== -1 && tx.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631') !== -1;
         if (!isSalesProf && !isTotProf) return;
+        if (card.querySelector('div') && tx.indexOf('\u0635\u0627\u0641\u064a \u0631\u0628\u062d \u0627\u0644\u0635\u064a\u0627\u0646\u0629') !== -1) return;
         var valCur = isSalesProf ? curSalesProf : (curSalesProf + curRepProf);
         var valPrev = isSalesProf ? prevSalesProf : (prevSalesProf + prevRepProf);
-        Array.from(card.querySelectorAll('div, span, p')).forEach(function(row){
-          var rt = (row.textContent || '').trim();
-          if (row.children.length <= 2 && rt.indexOf('\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631:') !== -1 && rt.length < 40) {
-            var numEl = row.querySelector('strong, span:last-child');
-            if (numEl && numEl !== row && numEl.textContent.indexOf('\u0647\u0630\u0627') === -1) numEl.textContent = valCur.toFixed(2) + '$';
-            else if (row.children.length === 0) row.textContent = '\u0647\u0630\u0627 \u0627\u0644\u0634\u0647\u0631: $' + valCur.toFixed(2);
-          } else if (row.children.length <= 2 && rt.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a:') !== -1 && rt.length < 40) {
-            var pEl = row.querySelector('strong, span:last-child');
-            if (pEl && pEl !== row && pEl.textContent.indexOf('\u0627\u0644\u0645\u0627\u0636\u064a') === -1) pEl.textContent = valPrev.toFixed(2) + '$';
-            else if (row.children.length === 0) row.textContent = '\u0627\u0644\u0645\u0627\u0636\u064a: $' + valPrev.toFixed(2);
-          }
-        });
+        updateCardNumbers(card, valCur, valPrev);
       });
 
-      var sig = sales.length + ':' + sales.reduce(function(a,s){ return a + Number(s.totalSale || s.salePrice || 0); }, 0).toFixed(2) + ':' + reps.length + ':' + subs.length;
+      var sig = sales.length + ':' + sales.reduce(function(a,s){ return a + Number(s.totalSale || s.salePrice || s.total || 0); }, 0).toFixed(2) + ':' + reps.length + ':' + subs.length;
       var topCard = document.getElementById('v148TopCustCard');
       if (topCard && topCard.dataset.v153Sig && topCard.dataset.v153Sig !== sig) {
         topCard.remove();
@@ -8436,7 +8460,7 @@
         try { if (typeof render === 'function') render(); } catch(err){}
         var m = document.getElementById('v149CustModal');
         if (m) m.remove();
-        setTimeout(function(){ window.dispatchEvent(new Event('load')); refreshDashboardData(); }, 120);
+        setTimeout(function(){ window.dispatchEvent(new Event('load')); refreshDashboardData(); }, 150);
       }
 
       if (delBtn) {
@@ -8476,6 +8500,13 @@
       }
     } catch(err){}
   }, true);
+
+  var moTimer = null;
+  var mo = new MutationObserver(function(){
+    if (moTimer) clearTimeout(moTimer);
+    moTimer = setTimeout(refreshDashboardData, 280);
+  });
+  mo.observe(document.body, { childList: true, subtree: true });
 
   window.addEventListener('load', function(){ setTimeout(refreshDashboardData, 900); setTimeout(refreshDashboardData, 2000); });
   window.addEventListener('click', function(){ setTimeout(refreshDashboardData, 450); }, true);
