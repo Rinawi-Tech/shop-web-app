@@ -2148,8 +2148,45 @@ if (path === '/api/admin/debts' && request.method === 'POST') {
   }
   db.debts.unshift(rec);
   _v48EnsureCustomer(db, rec.customerName, rec.customerPhone);
+  let recPhone = String(rec.customerPhone || rec.phone || '').trim();
+  if (!recPhone && Array.isArray(db.customers)) {
+    const nm = String(rec.customerName || '').trim().toLowerCase();
+    const mc = db.customers.find(c => (rec.customerId && String(c.id) === String(rec.customerId)) || (nm && String(c.name || '').trim().toLowerCase() === nm));
+    if (mc && mc.phone) recPhone = String(mc.phone).trim();
+  }
+  const phNorm = normalizePhone(recPhone);
+  const totalOpenUsd = (db.debts || []).filter(d => d && d.status !== 'settled' && !d.settled && Number(d.remainingAmount || 0) > 0.009 && ((phNorm && normalizePhone(d.customerPhone || d.phone) === phNorm) || (!phNorm && String(d.customerName || '').trim() === String(rec.customerName || '').trim()))).reduce((s, d) => s + Math.max(0, Number(d.remainingAmount || 0)), 0);
+  if (recPhone && typeof pushNotification === 'function') {
+    pushNotification(
+      db,
+      recPhone,
+      rec.status === 'settled' ? ('\u2713 \u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0627\u0644\u0643\u0627\u0645\u0644: ' + (rec.title || '')) : ('\ud83d\udcb5 \u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649: ' + (rec.title || '')),
+      rec.status === 'settled' ? '\u0634\u0643\u0631\u0627\u064b \u0644\u0643! \u062a\u0645 \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0646\u062c\u0627\u062d.' : ('\u062a\u0645 \u062f\u0641\u0639 $' + addUsd.toFixed(2) + ' \u2022 \u0627\u0644\u0645\u062a\u0628\u0642\u064a $' + Number(rec.remainingAmount || 0).toFixed(2)),
+      'info'
+    );
+  }
+  let waSent = false;
+  if (phNorm && env.WASENDER_TOKEN) {
+    const toWa = phNorm.startsWith('961') ? phNorm : '961' + phNorm.replace(/^0+/, '');
+    let msgWa = '';
+    if (rec.status === 'settled' && totalOpenUsd <= 0.01) {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '*.\n\ud83c\udf89 *\u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u062d\u0633\u0627\u0628\u0643 \u0648\u0644\u0645 \u064a\u0639\u062f \u0639\u0644\u064a\u0643 \u0623\u064a \u062f\u064a\u0646.*';
+    } else if (rec.status === 'settled') {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0648\u062a\u0645 \u062a\u0633\u062f\u064a\u062f (' + (rec.title || '') + ') \u0628\u0627\u0644\u0643\u0627\u0645\u0644.\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0639\u0644\u064a\u0643 \u0645\u0646 \u062d\u0633\u0627\u0628\u0627\u062a \u0623\u062e\u0631\u0649:* $' + totalOpenUsd.toFixed(2);
+    } else {
+      msgWa = '\ud83d\udcb5 *\u0625\u0634\u0639\u0627\u0631 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0639\u0644\u0649 (' + (rec.title || '') + ').\n\ud83d\udccc *\u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628:* $' + Number(rec.remainingAmount || 0).toFixed(2) + (totalOpenUsd > Number(rec.remainingAmount || 0) + 0.01 ? ('\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629:* $' + totalOpenUsd.toFixed(2)) : '');
+    }
+    try {
+      const wr = await fetch('https://www.wasenderapi.com/api/send-message', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + env.WASENDER_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: toWa, text: msgWa })
+      });
+      waSent = wr.ok;
+    } catch (e) {}
+  }
   await saveDB(env, db);
-  return json({ ok: true, debt: rec });
+  return json({ ok: true, debt: rec, waSent });
 }
 const _v44PayM = path.match(/^\/api\/admin\/debts\/([^\/]+)\/pay$/);
 if (_v44PayM && request.method === 'POST') {
@@ -2195,8 +2232,45 @@ if (_v44PayM && request.method === 'POST') {
     lbpRate: rate,
     note: String(body.note || '').trim()
   });
+  let recPhone = String(rec.customerPhone || rec.phone || '').trim();
+  if (!recPhone && Array.isArray(db.customers)) {
+    const nm = String(rec.customerName || '').trim().toLowerCase();
+    const mc = db.customers.find(c => (rec.customerId && String(c.id) === String(rec.customerId)) || (nm && String(c.name || '').trim().toLowerCase() === nm));
+    if (mc && mc.phone) recPhone = String(mc.phone).trim();
+  }
+  const phNorm = normalizePhone(recPhone);
+  const totalOpenUsd = (db.debts || []).filter(d => d && d.status !== 'settled' && !d.settled && Number(d.remainingAmount || 0) > 0.009 && ((phNorm && normalizePhone(d.customerPhone || d.phone) === phNorm) || (!phNorm && String(d.customerName || '').trim() === String(rec.customerName || '').trim()))).reduce((s, d) => s + Math.max(0, Number(d.remainingAmount || 0)), 0);
+  if (recPhone && typeof pushNotification === 'function') {
+    pushNotification(
+      db,
+      recPhone,
+      rec.status === 'settled' ? ('\u2713 \u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0627\u0644\u0643\u0627\u0645\u0644: ' + (rec.title || '')) : ('\ud83d\udcb5 \u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649: ' + (rec.title || '')),
+      rec.status === 'settled' ? '\u0634\u0643\u0631\u0627\u064b \u0644\u0643! \u062a\u0645 \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0646\u062c\u0627\u062d.' : ('\u062a\u0645 \u062f\u0641\u0639 $' + addUsd.toFixed(2) + ' \u2022 \u0627\u0644\u0645\u062a\u0628\u0642\u064a $' + Number(rec.remainingAmount || 0).toFixed(2)),
+      'info'
+    );
+  }
+  let waSent = false;
+  if (phNorm && env.WASENDER_TOKEN) {
+    const toWa = phNorm.startsWith('961') ? phNorm : '961' + phNorm.replace(/^0+/, '');
+    let msgWa = '';
+    if (rec.status === 'settled' && totalOpenUsd <= 0.01) {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '*.\n\ud83c\udf89 *\u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u062d\u0633\u0627\u0628\u0643 \u0648\u0644\u0645 \u064a\u0639\u062f \u0639\u0644\u064a\u0643 \u0623\u064a \u062f\u064a\u0646.*';
+    } else if (rec.status === 'settled') {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0648\u062a\u0645 \u062a\u0633\u062f\u064a\u062f (' + (rec.title || '') + ') \u0628\u0627\u0644\u0643\u0627\u0645\u0644.\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0639\u0644\u064a\u0643 \u0645\u0646 \u062d\u0633\u0627\u0628\u0627\u062a \u0623\u062e\u0631\u0649:* $' + totalOpenUsd.toFixed(2);
+    } else {
+      msgWa = '\ud83d\udcb5 *\u0625\u0634\u0639\u0627\u0631 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0639\u0644\u0649 (' + (rec.title || '') + ').\n\ud83d\udccc *\u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628:* $' + Number(rec.remainingAmount || 0).toFixed(2) + (totalOpenUsd > Number(rec.remainingAmount || 0) + 0.01 ? ('\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629:* $' + totalOpenUsd.toFixed(2)) : '');
+    }
+    try {
+      const wr = await fetch('https://www.wasenderapi.com/api/send-message', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + env.WASENDER_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: toWa, text: msgWa })
+      });
+      waSent = wr.ok;
+    } catch (e) {}
+  }
   await saveDB(env, db);
-  return json({ ok: true, debt: rec });
+  return json({ ok: true, debt: rec, waSent });
 }
 const _v44IdM = path.match(/^\/api\/admin\/debts\/([^\/]+)$/);
 if (_v44IdM && request.method === 'PATCH') {
@@ -2240,8 +2314,45 @@ if (_v44IdM && request.method === 'PATCH') {
     });
   }
   _v48EnsureCustomer(db, rec.customerName, rec.customerPhone);
+  let recPhone = String(rec.customerPhone || rec.phone || '').trim();
+  if (!recPhone && Array.isArray(db.customers)) {
+    const nm = String(rec.customerName || '').trim().toLowerCase();
+    const mc = db.customers.find(c => (rec.customerId && String(c.id) === String(rec.customerId)) || (nm && String(c.name || '').trim().toLowerCase() === nm));
+    if (mc && mc.phone) recPhone = String(mc.phone).trim();
+  }
+  const phNorm = normalizePhone(recPhone);
+  const totalOpenUsd = (db.debts || []).filter(d => d && d.status !== 'settled' && !d.settled && Number(d.remainingAmount || 0) > 0.009 && ((phNorm && normalizePhone(d.customerPhone || d.phone) === phNorm) || (!phNorm && String(d.customerName || '').trim() === String(rec.customerName || '').trim()))).reduce((s, d) => s + Math.max(0, Number(d.remainingAmount || 0)), 0);
+  if (recPhone && typeof pushNotification === 'function') {
+    pushNotification(
+      db,
+      recPhone,
+      rec.status === 'settled' ? ('\u2713 \u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0627\u0644\u0643\u0627\u0645\u0644: ' + (rec.title || '')) : ('\ud83d\udcb5 \u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649: ' + (rec.title || '')),
+      rec.status === 'settled' ? '\u0634\u0643\u0631\u0627\u064b \u0644\u0643! \u062a\u0645 \u0625\u063a\u0644\u0627\u0642 \u0627\u0644\u062d\u0633\u0627\u0628 \u0628\u0646\u062c\u0627\u062d.' : ('\u062a\u0645 \u062f\u0641\u0639 $' + addUsd.toFixed(2) + ' \u2022 \u0627\u0644\u0645\u062a\u0628\u0642\u064a $' + Number(rec.remainingAmount || 0).toFixed(2)),
+      'info'
+    );
+  }
+  let waSent = false;
+  if (phNorm && env.WASENDER_TOKEN) {
+    const toWa = phNorm.startsWith('961') ? phNorm : '961' + phNorm.replace(/^0+/, '');
+    let msgWa = '';
+    if (rec.status === 'settled' && totalOpenUsd <= 0.01) {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '*.\n\ud83c\udf89 *\u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u062d\u0633\u0627\u0628\u0643 \u0648\u0644\u0645 \u064a\u0639\u062f \u0639\u0644\u064a\u0643 \u0623\u064a \u062f\u064a\u0646.*';
+    } else if (rec.status === 'settled') {
+      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0648\u062a\u0645 \u062a\u0633\u062f\u064a\u062f (' + (rec.title || '') + ') \u0628\u0627\u0644\u0643\u0627\u0645\u0644.\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0639\u0644\u064a\u0643 \u0645\u0646 \u062d\u0633\u0627\u0628\u0627\u062a \u0623\u062e\u0631\u0649:* $' + totalOpenUsd.toFixed(2);
+    } else {
+      msgWa = '\ud83d\udcb5 *\u0625\u0634\u0639\u0627\u0631 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0639\u0644\u0649 (' + (rec.title || '') + ').\n\ud83d\udccc *\u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628:* $' + Number(rec.remainingAmount || 0).toFixed(2) + (totalOpenUsd > Number(rec.remainingAmount || 0) + 0.01 ? ('\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629:* $' + totalOpenUsd.toFixed(2)) : '');
+    }
+    try {
+      const wr = await fetch('https://www.wasenderapi.com/api/send-message', {
+        method: 'POST',
+        headers: { 'Authorization': 'Bearer ' + env.WASENDER_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ to: toWa, text: msgWa })
+      });
+      waSent = wr.ok;
+    } catch (e) {}
+  }
   await saveDB(env, db);
-  return json({ ok: true, debt: rec });
+  return json({ ok: true, debt: rec, waSent });
 }
 if (_v44IdM && request.method === 'DELETE') {
   const id = decodeURIComponent(_v44IdM[1]);
