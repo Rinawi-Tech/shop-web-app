@@ -1118,6 +1118,24 @@ if (path === '/api/customer/ushare-done' && request.method === 'POST') {
               : `${baseTitle} — رصيدك الآن $${cust.balance.toFixed(2)}`,
             'cashback'
           );
+                    if (amount > 0) {
+            const invCost = Math.max(0, Number(body.costPrice) || 0);
+            db.sales.unshift({
+              id: 'SAL-' + Date.now() + '-' + Math.floor(10 + Math.random() * 89),
+              productId: '',
+              name: baseTitle,
+              category: '\u0641\u0648\u0627\u062a\u064a\u0631',
+              qty: 1,
+              unitPrice: amount,
+              unitCost: invCost,
+              totalSale: amount,
+              totalCost: invCost,
+              profit: Number((amount - invCost).toFixed(2)),
+              customerPhone: phone,
+              customerName: cust.name || '',
+              date: todayISO(),
+            });
+          }
           await saveDB(env, db);
           try { await sendLoyaltyWa(env, db, cust, baseTitle, amount, credit, false); } catch {}
           return json({ ok: true, credit, deducted: deductFromCard, netCash, balance: cust.balance });
