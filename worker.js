@@ -1632,6 +1632,26 @@ if (path === '/api/customer/ushare-done' && request.method === 'POST') {
           return json({ ok: true, sale, credit });
         }
 
+                if ((request.method === 'PUT' || request.method === 'PATCH') && path.startsWith('/api/admin/sales/')) {
+          const id = decodeURIComponent(path.replace('/api/admin/sales/', '')).trim();
+          const body = await request.json().catch(() => ({}));
+          const s = (db.sales || []).find(x => String(x.id) === id);
+          if (!s) return json({ error: 'Sale not found' }, 404);
+          if (body.productName || body.itemName || body.name) {
+            const nm = String(body.productName || body.itemName || body.name).trim();
+            if (nm) { s.name = nm; s.productName = nm; s.itemName = nm; }
+          }
+          if (body.totalSale !== undefined || body.salePrice !== undefined) {
+            const amt = Math.max(0, Number(body.totalSale ?? body.salePrice ?? s.totalSale) || 0);
+            s.totalSale = amt; s.salePrice = amt;
+          }
+          if (body.profit !== undefined) {
+            s.profit = Number(body.profit) || 0;
+          }
+          await saveDB(env, db);
+          return json({ ok: true, sale: s });
+        }
+
         if (request.method === 'DELETE' && path.startsWith('/api/admin/sales/')) {
       const id = decodeURIComponent(path.replace('/api/admin/sales/', '')).trim();
       const idx = (db.sales || []).findIndex(s => String(s.id) === id);
