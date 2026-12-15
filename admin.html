@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v167';
+  var CUR = 'v168';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '167';
+    const APP_VERSION = '168';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -8485,7 +8485,7 @@
 (function () {
   if (window.__v162LbpInit) return;
   window.__v162LbpInit = true;
-  var EXPLICIT_IDS = { salPrice:1, salCost:1, qsSale:1, qsCost:1, spUnitCost:1, spTotalCap:1, spSellPrice:1, rCost:1, dlvAmt:1, erCost:1, tuAmt:1, subPriceIn:1, subCostIn:1, invAmt:1, invFixed:1, invDeductAmt:1, pPrice:1, pCost:1, epPrice:1, epCost:1, expAmt:1, bnsAmt:1, rdmAmt:1, cdTotUsd:1, cdPaidUsd:1, crCost:1, crPart:1, crDeliv:1, v166RetAmt:1 };
+  var EXPLICIT_IDS = { salPrice:1, salCost:1, qsSale:1, qsCost:1, spUnitCost:1, spTotalCap:1, spSellPrice:1, rCost:1, dlvAmt:1, erCost:1, tuAmt:1, subPriceIn:1, subCostIn:1, invAmt:1, invAmount:1, invPrice:1, invCost:1, invTotal:1, invFixed:1, invDeductAmt:1, pPrice:1, pCost:1, epPrice:1, epCost:1, expAmt:1, bnsAmt:1, rdmAmt:1, cdTotUsd:1, cdPaidUsd:1, crCost:1, crPart:1, crDeliv:1, v166RetAmt:1 };
   function getRate() {
     try {
       if (window.state && window.state.db && window.state.db.settings && Number(window.state.db.settings.lbpRate) > 0) return Number(window.state.db.settings.lbpRate);
@@ -8503,7 +8503,7 @@
     if (inp.parentElement) { var lEl = inp.parentElement.querySelector('label'); if (lEl) lbl = lEl.textContent || ''; }
     var txt = ph + ' ' + lbl;
     if (/%|\u0644\.\u0644|\u0644\u064a\u0631\u0629|\u0643\u0645\u064a\u0629|\u0635\u0631\u0641|Rate/i.test(txt)) return false;
-    if (/\$|\u062f\u0648\u0644\u0627\u0631/.test(txt)) return true;
+    if (/\$|\u062f\u0648\u0644\u0627\u0631|\u0642\u064a\u0645\u0629 \u0627\u0644\u0641\u0627\u062a\u0648\u0631\u0629|\u0627\u0644\u0645\u0628\u0644\u063a|\u0627\u0644\u0633\u0639\u0631|\u0627\u0644\u062a\u0643\u0644\u0641\u0629/.test(txt)) return true;
     return false;
   }
   function attachToggle(inp) {
@@ -8549,7 +8549,7 @@
     bar.appendChild(btnUsd); bar.appendChild(btnLbp); wrap.insertBefore(bar, inp); wrap.appendChild(lbpInp); wrap.appendChild(badge);
   }
   function scan() {
-    var roots = [document.getElementById('app'), document.getElementById('modalContent'), document.getElementById('v166RetModal')];
+    var roots = [document.body];
     for (var i = 0; i < roots.length; i++) {
       if (!roots[i]) continue;
       var inps = roots[i].querySelectorAll('input');
