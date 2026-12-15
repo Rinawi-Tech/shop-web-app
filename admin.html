@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v158';
+  var CUR = 'v159';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '158';
+    const APP_VERSION = '159';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -8606,25 +8606,39 @@
     return { phone: ph, name: nm };
   }
 
-  function showWaBanner(waUrl, label, msgText){
+  function showWaBanner(waUrl, label, msgText, digits){
     try {
       var old = document.getElementById('v156WaBanner');
       if (old) old.remove();
       var b = document.createElement('div');
       b.id = 'v156WaBanner';
       b.setAttribute('dir', 'rtl');
-      b.style.cssText = 'position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:999999;background:#0f172a;color:#fff;padding:12px 18px;border-radius:16px;box-shadow:0 12px 32px rgba(0,0,0,.32);display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;flex-wrap:wrap;max-width:95vw;';
+      b.style.cssText = 'position:fixed;inset:0;z-index:999999;background:rgba(15,23,42,.55);backdrop-filter:blur(2px);display:flex;align-items:center;justify-content:center;padding:16px;';
+      var webWaUrl = digits ? ('https://web.whatsapp.com/send?phone=' + digits + '&text=' + encodeURIComponent(msgText)) : '';
+      var box = '<div style="width:min(440px,95vw);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 50px rgba(0,0,0,.3);font-family:inherit;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">' +
+          '<h3 style="margin:0;font-size:16px;font-weight:900;color:#0f172a;">\u2705 \u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u0641\u0639\u0629 \u0628\u0646\u062c\u0627\u062d</h3>' +
+          '<button type="button" id="v159CloseWa" style="background:#f1f5f9;border:none;border-radius:10px;padding:4px 10px;cursor:pointer;font-weight:800;color:#475569;">\u2715</button>' +
+        '</div>' +
+        '<div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:10px 12px;font-size:12px;color:#334155;white-space:pre-line;margin-bottom:14px;">' + String(msgText || '').replace(/</g, '&lt;') + '</div>';
       if (waUrl) {
-        b.innerHTML = '<span>\u2705 \u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u0641\u0639\u0629!</span>' +
-          '<a href="' + waUrl + '" target="_blank" rel="noopener" style="background:#16a34a;color:#fff;padding:8px 14px;border-radius:10px;text-decoration:none;font-weight:800;">\ud83d\udcf2 ' + label + '</a>' +
-          '<button type="button" onclick="this.parentElement.remove()" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0 4px;">\u2715</button>';
+        box += '<div style="display:flex;flex-direction:column;gap:8px;">' +
+          '<a href="' + waUrl + '" target="_blank" rel="noopener" style="display:block;text-align:center;background:#16a34a;color:#fff;padding:11px 16px;border-radius:12px;text-decoration:none;font-weight:900;font-size:14px;">\ud83d\udcf2 ' + label + '</a>' +
+          '<a href="' + webWaUrl + '" target="rinawi_wa_tab" rel="noopener" style="display:block;text-align:center;background:#0f172a;color:#fff;padding:9px 14px;border-radius:12px;text-decoration:none;font-weight:800;font-size:12px;">\ud83c\udf10 \u0641\u062a\u062d \u0639\u0628\u0631 \u0648\u0627\u062a\u0633\u0627\u0628 \u0648\u064a\u0628 (WhatsApp Web)</a>' +
+        '</div>';
       } else {
-        b.innerHTML = '<span>\u2705 \u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u062f\u0641\u0639\u0629 (\u0644\u0627 \u064a\u0648\u062c\u062f \u0631\u0642\u0645):</span>' +
-          '<input id="v158ManualPh" type="text" placeholder="71xxxxxx" style="padding:6px 10px;border-radius:8px;border:1px solid #475569;background:#1e293b;color:#fff;width:120px;font-size:12px;" />' +
-          '<button type="button" id="v158SendManual" style="background:#16a34a;color:#fff;border:none;padding:7px 12px;border-radius:10px;font-weight:800;cursor:pointer;">\ud83d\udcf2 \u0625\u0631\u0633\u0627\u0644</button>' +
-          '<button type="button" onclick="this.parentElement.remove()" style="background:transparent;border:none;color:#94a3b8;cursor:pointer;font-size:16px;padding:0 4px;">\u2715</button>';
+        box += '<div style="font-size:12px;color:#dc2626;font-weight:700;margin-bottom:8px;">\u0644\u0627 \u064a\u0648\u062c\u062f \u0631\u0642\u0645 \u0647\u0627\u062a\u0641 \u0645\u0633\u062c\u0651\u0644 \u0644\u0647\u0630\u0627 \u0627\u0644\u062f\u064a\u0646 \u2014 \u0623\u062f\u062e\u0644 \u0627\u0644\u0631\u0642\u0645 \u0644\u0644\u0625\u0631\u0633\u0627\u0644:</div>' +
+          '<div style="display:flex;gap:8px;">' +
+            '<input id="v158ManualPh" type="text" placeholder="71xxxxxx" style="flex:1;padding:9px 12px;border-radius:10px;border:1px solid #cbd5e1;font-size:13px;" />' +
+            '<button type="button" id="v158SendManual" style="background:#16a34a;color:#fff;border:none;padding:9px 16px;border-radius:10px;font-weight:800;cursor:pointer;">\ud83d\udcf2 \u0625\u0631\u0633\u0627\u0644</button>' +
+          '</div>';
       }
+      box += '</div>';
+      b.innerHTML = box;
       document.body.appendChild(b);
+      b.onclick = function(ev){ if (ev.target === b) b.remove(); };
+      var cBtn = document.getElementById('v159CloseWa');
+      if (cBtn) cBtn.onclick = function(){ b.remove(); };
       var mBtn = document.getElementById('v158SendManual');
       if (mBtn) {
         mBtn.onclick = function(){
@@ -8634,7 +8648,6 @@
           window.open('https://wa.me/' + rawPh + '?text=' + encodeURIComponent(msgText), '_blank', 'noopener');
         };
       }
-      setTimeout(function(){ if (b && b.parentElement) b.remove(); }, 22000);
     } catch(e){}
   }
 
@@ -8667,7 +8680,7 @@
       var digits = info.phone ? String(info.phone).replace(/\D/g, '').replace(/^0+/, '') : '';
       if (digits && digits.length <= 8) digits = '961' + digits;
       var waUrl = digits ? ('https://wa.me/' + digits + '?text=' + encodeURIComponent(msg)) : '';
-      showWaBanner(waUrl, isFull ? '\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0633\u062f\u0627\u062f \u0627\u0644\u0643\u0627\u0645\u0644' : '\u0625\u0631\u0633\u0627\u0644 \u0625\u064a\u0635\u0627\u0644 \u0627\u0644\u062f\u0641\u0639\u0629', msg);
+      showWaBanner(waUrl, isFull ? '\u0625\u0631\u0633\u0627\u0644 \u0631\u0633\u0627\u0644\u0629 \u0627\u0644\u0633\u062f\u0627\u062f \u0627\u0644\u0643\u0627\u0645\u0644' : '\u0625\u0631\u0633\u0627\u0644 \u0625\u064a\u0635\u0627\u0644 \u0627\u0644\u062f\u0641\u0639\u0629', msg, digits);
       if (waUrl) window.open(waUrl, '_blank', 'noopener');
     } catch(err){}
   }, true);
