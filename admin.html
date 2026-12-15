@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v166';
+  var CUR = 'v167';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '166';
+    const APP_VERSION = '167';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -7936,6 +7936,7 @@
     return { name: nm || ph || '', phone: ph, id: obj.customerId || '' };
   }
 
+  function normPh8(v){ var d = String(v || '').replace(/\D/g, ''); return d.length >= 8 ? d.slice(-8) : d; }
   function openCustomerAnalytics(custKey, custData){
     var old = document.getElementById('v149CustModal');
     if (old) old.remove();
@@ -8362,6 +8363,33 @@
         if (tx.indexOf('\u0635\u0627\u0641\u064a \u0631\u0628\u062d \u0627\u0644\u0635\u064a\u0627\u0646\u0629') !== -1) return;
         updateCardNumbers(card, isSalesProf ? curSalesProf : (curSalesProf + curRepProf), isSalesProf ? prevSalesProf : (prevSalesProf + prevRepProf));
       });
+            var wRow = document.getElementById('v150WidgetsRow');
+      if (wRow) {
+        var topBox = Array.from(wRow.children).find(function(ch){ return (ch.textContent || '').indexOf('\u0623\u0643\u062b\u0631 3 \u0623\u0635\u0646\u0627\u0641') !== -1; });
+        if (topBox && (topBox.textContent || '').indexOf('\u0644\u0627 \u062a\u0648\u062c\u062f \u0645\u0628\u064a\u0639\u0627\u062a') !== -1) {
+          var map = {};
+          sales.forEach(function(s){
+            if (getYm(s.date || s.createdAt || s.timestamp) !== ymCur) return;
+            var nm = String(s.productName || s.itemName || s.name || '\u0645\u0628\u064a\u0639\u0627\u062a').trim();
+            if (!map[nm]) map[nm] = { name: nm, qty: 0, rev: 0, prof: 0 };
+            map[nm].qty += Number(s.qty || s.quantity || 1);
+            map[nm].rev += Number(s.totalSale || s.salePrice || s.total || 0);
+            map[nm].prof += calcSaleProfit(s);
+          });
+          var top3 = Object.keys(map).map(function(k){ return map[k]; }).sort(function(x,y){ return y.rev - x.rev; }).slice(0, 3);
+          if (top3.length) {
+            var listEl = topBox.querySelector('div:last-child');
+            if (listEl) {
+              listEl.innerHTML = top3.map(function(it, i){
+                return '<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:10px;background:#f8fafc;border:1px solid #e2e8f0;margin-bottom:6px;font-size:12px;">' +
+                  '<span style="font-weight:700;color:#0f172a;">' + (i + 1) + '. ' + it.name + ' <span style="color:#64748b;font-weight:600;">(x' + it.qty + ')</span></span>' +
+                  '<span style="font-weight:800;color:#059669;">$' + it.rev.toFixed(2) + ' <span style="color:#64748b;font-size:11px;">(+' + it.prof.toFixed(2) + '$)</span></span>' +
+                  '</div>';
+              }).join('');
+            }
+          }
+        }
+      }
       var sig = sales.length + ':' + sales.reduce(function(a,s){ return a + Number(s.totalSale || s.salePrice || s.total || 0); }, 0).toFixed(2) + ':' + reps.length + ':' + subs.length;
       var topCard = document.getElementById('v148TopCustCard');
       if (topCard && topCard.dataset.v153Sig && topCard.dataset.v153Sig !== sig) {
