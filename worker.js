@@ -1670,6 +1670,57 @@ if (path === '/api/customer/ushare-done' && request.method === 'POST') {
           return json({ ok: true, sale: s });
         }
 
+                if (request.method === 'POST' && /^\/api\/admin\/sales\/[^\/]+\/return$/.test(path)) {
+          const id = decodeURIComponent(path.replace('/api/admin/sales/', '').replace('/return', '')).trim();
+          const body = await request.json().catch(() => ({}));
+          const s = (db.sales || []).find(x => String(x.id) === id);
+          if (!s) return json({ error: 'Sale not found' }, 404);
+          const curQty = Math.max(1, Number(s.qty) || 1);
+          const curSale = Math.max(0, Number(s.totalSale ?? s.salePrice ?? s.total ?? 0));
+          const curCost = Math.max(0, Number(s.totalCost ?? s.cost ?? 0));
+          const retQty = Math.min(curQty, Math.max(1, Number(body.returnQty) || 1));
+          const retAmt = Math.min(curSale, Math.max(0, Number(body.returnAmount) || 0));
+          const restock = body.restock !== false;
+          const refundMethod = body.refundMethod === 'credit' ? 'credit' : 'cash';
+          const unitCost = curQty > 0 ? (curCost / curQty) : 0;
+          const retCost = Math.min(curCost, Number((unitCost * retQty).toFixed(2)));
+          s.totalSale = Number(Math.max(0, curSale - retAmt).toFixed(2));
+          s.salePrice = s.totalSale;
+          if (restock) s.totalCost = Number(Math.max(0, curCost - retCost).toFixed(2));
+          s.profit = Number((s.totalSale - s.totalCost).toFixed(2));
+          s.qty = Math.max(0, curQty - retQty);
+          if (!Array.isArray(s.returns)) s.returns = [];
+          s.returns.push({ date: todayISO(), qty: retQty, amount: retAmt, method: refundMethod, restock, reason: String(body.reason || '').trim() });
+          if (restock && s.productId) {
+            const prod = (db.products || []).find(p => p.id === s.productId);
+            if (prod && prod.stockQty !== null && prod.stockQty !== undefined) {
+              prod.stockQty = Math.max(0, Number(prod.stockQty) + retQty);
+              prod.status = prod.stockQty === 0 ? '\u0646\u0641\u062f' : (prod.stockQty === 1 ? '\u0622\u062e\u0631 \u0642\u0637\u0639\u0629' : '\u0645\u062a\u0648\u0641\u0631');
+            }
+          }
+          if (refundMethod === 'credit' && s.customerPhone && retAmt > 0) {
+            const ph = normalizePhone(s.customerPhone);
+            const cust = (db.customers || []).find(c => normalizePhone(c.phone) === ph);
+            if (cust) {
+              cust.balance = Number(((Number(cust.balance) || 0) + retAmt).toFixed(2));
+              db.transactions.unshift({
+                id: 'TX-' + Date.now(),
+                customerPhone: cust.phone,
+                type: 'earn',
+                title: '\u0645\u0631\u062a\u062c\u0639 \u0639\u0644\u0649 \u0627\u0644\u0631\u0635\u064a\u062f: ' + (s.name || ''),
+                invoiceAmount: 0,
+                creditDelta: retAmt,
+                date: todayISO()
+              });
+              if (typeof pushNotification === 'function') {
+                pushNotification(db, cust.phone, '\u21a9\ufe0f \u0625\u0636\u0627\u0641\u0629 \u0631\u0635\u064a\u062f \u0645\u0631\u062a\u062c\u0639', '\u062a\u0645\u062a \u0625\u0636\u0627\u0641\u0629 $' + retAmt.toFixed(2) + ' \u0625\u0644\u0649 \u0628\u0637\u0627\u0642\u062a\u0643 \u0628\u0639\u062f \u062a\u0631\u062c\u064a\u0639 ' + (s.name || ''), 'info');
+              }
+            }
+          }
+          await saveDB(env, db);
+          return json({ ok: true, sale: s });
+        }
+
         if (request.method === 'DELETE' && path.startsWith('/api/admin/sales/')) {
       const id = decodeURIComponent(path.replace('/api/admin/sales/', '')).trim();
       const idx = (db.sales || []).findIndex(s => String(s.id) === id);

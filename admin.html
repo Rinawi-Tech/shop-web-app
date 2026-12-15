@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v165';
+  var CUR = 'v166';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '165';
+    const APP_VERSION = '166';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -8457,7 +8457,7 @@
 (function () {
   if (window.__v162LbpInit) return;
   window.__v162LbpInit = true;
-  var EXPLICIT_IDS = { salPrice:1, salCost:1, qsSale:1, qsCost:1, spUnitCost:1, spTotalCap:1, spSellPrice:1, rCost:1, dlvAmt:1, erCost:1, tuAmt:1, subPriceIn:1, subCostIn:1, invAmt:1, invFixed:1, invDeductAmt:1, pPrice:1, pCost:1, epPrice:1, epCost:1, expAmt:1, bnsAmt:1, rdmAmt:1, cdTotUsd:1, cdPaidUsd:1, crCost:1, crPart:1, crDeliv:1 };
+  var EXPLICIT_IDS = { salPrice:1, salCost:1, qsSale:1, qsCost:1, spUnitCost:1, spTotalCap:1, spSellPrice:1, rCost:1, dlvAmt:1, erCost:1, tuAmt:1, subPriceIn:1, subCostIn:1, invAmt:1, invFixed:1, invDeductAmt:1, pPrice:1, pCost:1, epPrice:1, epCost:1, expAmt:1, bnsAmt:1, rdmAmt:1, cdTotUsd:1, cdPaidUsd:1, crCost:1, crPart:1, crDeliv:1, v166RetAmt:1 };
   function getRate() {
     try {
       if (window.state && window.state.db && window.state.db.settings && Number(window.state.db.settings.lbpRate) > 0) return Number(window.state.db.settings.lbpRate);
@@ -8521,7 +8521,7 @@
     bar.appendChild(btnUsd); bar.appendChild(btnLbp); wrap.insertBefore(bar, inp); wrap.appendChild(lbpInp); wrap.appendChild(badge);
   }
   function scan() {
-    var roots = [document.getElementById('app'), document.getElementById('modalContent')];
+    var roots = [document.getElementById('app'), document.getElementById('modalContent'), document.getElementById('v166RetModal')];
     for (var i = 0; i < roots.length; i++) {
       if (!roots[i]) continue;
       var inps = roots[i].querySelectorAll('input');
@@ -8531,6 +8531,123 @@
   var t = null, obs = new MutationObserver(function () { clearTimeout(t); t = setTimeout(scan, 80); });
   obs.observe(document.body, { childList: true, subtree: true });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scan); else scan();
+})();
+</script>
+<script id="v166Return">
+(function(){
+  if (window.__v166ReturnInit) return;
+  window.__v166ReturnInit = true;
+  function getHeaders(){
+    var h = { 'Content-Type': 'application/json' };
+    try {
+      var tk = localStorage.getItem('rinawi_admin_token') || localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+      if (tk) h['Authorization'] = 'Bearer ' + tk;
+    } catch(e){}
+    return h;
+  }
+  function getApiBase(){ return (typeof API !== 'undefined' && API) ? API : 'https://rinawi-kv.abdullahjaber1452003.workers.dev'; }
+  function openReturnModal(sale){
+    if (!sale || !sale.id) return;
+    var old = document.getElementById('v166RetModal'); if (old) old.remove();
+    var maxQty = Math.max(1, Number(sale.qty) || 1);
+    var unitPr = Number(sale.unitPrice || (Number(sale.totalSale || 0) / maxQty) || 0);
+    var hasCust = Boolean(sale.customerPhone);
+    var m = document.createElement('div');
+    m.id = 'v166RetModal'; m.dir = 'rtl';
+    m.style.cssText = 'position:fixed;inset:0;z-index:10000;background:rgba(15,23,42,0.6);display:flex;align-items:center;justify-content:center;padding:16px;';
+    m.innerHTML =
+      '<div style="background:#fff;border-radius:20px;max-width:440px;width:100%;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,0.28);display:flex;flex-direction:column;gap:12px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e2e8f0;padding-bottom:8px;">' +
+          '<h3 style="margin:0;font-size:16px;font-weight:900;color:#0f172a;">\u21a9\ufe0f \u062a\u0631\u062c\u064a\u0639 / \u062a\u0628\u062f\u064a\u0644 \u063a\u0631\u0636</h3>' +
+          '<button type="button" id="v166RetClose" style="background:#f1f5f9;border:none;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:800;">\u2715</button>' +
+        '</div>' +
+        '<div style="font-size:12px;font-weight:700;color:#334155;background:#f8fafc;padding:8px 10px;border-radius:10px;">' +
+          (sale.name || '\u0641\u0627\u062a\u0648\u0631\u0629') + ' \u2022 \u0627\u0644\u0643\u0645\u064a\u0629: ' + maxQty + ' \u2022 \u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a: $' + Number(sale.totalSale || 0).toFixed(2) +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+          '<div><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">\u0627\u0644\u0643\u0645\u064a\u0629 \u0627\u0644\u0645\u0631\u062c\u0651\u0639\u0629</label>' +
+          '<input id="v166RetQty" type="number" min="1" max="' + maxQty + '" value="1" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold" /></div>' +
+          '<div><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:3px;">\u0627\u0644\u0645\u0628\u0644\u063a \u0627\u0644\u0645\u0631\u062c\u0651\u0639 ($)</label>' +
+          '<input id="v166RetAmt" type="number" step="any" min="0" value="' + unitPr.toFixed(2) + '" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs font-bold" /></div>' +
+        '</div>' +
+        '<div><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">\u0637\u0631\u064a\u0642\u0629 \u0627\u0644\u062a\u0631\u062c\u064a\u0639</label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+            '<label style="display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer;"><input type="radio" name="v166RefMode" value="cash" checked /> \ud83d\udcb5 \u0643\u0627\u0634 \u0645\u0646 \u0627\u0644\u0635\u0646\u062f\u0648\u0642</label>' +
+            '<label style="display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer;' + (hasCust ? '' : 'opacity:0.5;') + '"><input type="radio" name="v166RefMode" value="credit"' + (hasCust ? '' : ' disabled') + ' /> \ud83d\udcb3 \u0631\u0635\u064a\u062f \u0628\u0627\u0644\u0628\u0637\u0627\u0642\u0629</label>' +
+          '</div>' +
+        '</div>' +
+        '<div><label style="font-size:11px;font-weight:700;color:#475569;display:block;margin-bottom:4px;">\u062d\u0627\u0644\u0629 \u0627\u0644\u063a\u0631\u0636</label>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">' +
+            '<label style="display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #cbd5e1;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer;"><input type="radio" name="v166Restock" value="1" checked /> \ud83d\udce6 \u0633\u0644\u064a\u0645 (\u064a\u0631\u062c\u0639 \u0644\u0644\u0645\u062e\u0632\u0648\u0646)</label>' +
+            '<label style="display:flex;align-items:center;gap:6px;padding:8px;border:1px solid #fecdd3;background:#fff1f2;border-radius:10px;font-size:11px;font-weight:800;cursor:pointer;"><input type="radio" name="v166Restock" value="0" /> \u26a0\ufe0f \u062a\u0627\u0644\u0641 / \u0639\u0637\u0644\u0627\u0646</label>' +
+          '</div>' +
+        '</div>' +
+        '<input id="v166RetReason" type="text" placeholder="\u0633\u0628\u0628 \u0627\u0644\u062a\u0631\u062c\u064a\u0639 (\u0645\u062b\u0644\u0627\u064b: \u0627\u0644\u0634\u0627\u0631\u062c\u0631 \u0644\u0627 \u064a\u0639\u0645\u0644 \u0623\u0648 \u062a\u0628\u062f\u064a\u0644)" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-300 text-xs" />' +
+        '<button type="button" id="v166RetSave" style="width:100%;padding:10px;border-radius:12px;border:none;background:#d97706;color:#fff;font-weight:900;font-size:13px;cursor:pointer;">\u2713 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062a\u0631\u062c\u064a\u0639</button>' +
+      '</div>';
+    document.body.appendChild(m);
+    document.getElementById('v166RetClose').onclick = function(){ m.remove(); };
+    m.onclick = function(ev){ if (ev.target === m) m.remove(); };
+    document.getElementById('v166RetQty').oninput = function(){
+      var q = Math.max(1, Math.min(maxQty, Number(this.value) || 1));
+      document.getElementById('v166RetAmt').value = (q * unitPr).toFixed(2);
+    };
+    document.getElementById('v166RetSave').onclick = async function(){
+      this.disabled = true; this.textContent = '...';
+      try {
+        var rMode = (m.querySelector('input[name="v166RefMode"]:checked') || {}).value || 'cash';
+        var restock = ((m.querySelector('input[name="v166Restock"]:checked') || {}).value || '1') === '1';
+        var res = await fetch(getApiBase() + '/api/admin/sales/' + encodeURIComponent(sale.id) + '/return', {
+          method: 'POST', headers: getHeaders(),
+          body: JSON.stringify({
+            returnQty: Number(document.getElementById('v166RetQty').value) || 1,
+            returnAmount: Number(document.getElementById('v166RetAmt').value) || 0,
+            refundMethod: rMode, restock: restock, reason: document.getElementById('v166RetReason').value.trim()
+          })
+        });
+        var data = await res.json().catch(function(){ return {}; });
+        if (!res.ok) throw new Error(data.error || 'Error');
+        m.remove();
+        var cm = document.getElementById('v149CustModal'); if (cm) cm.remove();
+        if (typeof loadAdminState === 'function') await loadAdminState();
+        if (typeof showToast === 'function') showToast('\u062a\u0645 \u062a\u0633\u062c\u064a\u0644 \u0627\u0644\u0645\u0631\u062a\u062c\u0639 \u0628\u0646\u062c\u0627\u062d \u2705', 'success');
+      } catch(err) {
+        this.disabled = false; this.textContent = '\u2713 \u062a\u0623\u0643\u064a\u062f \u0627\u0644\u062a\u0631\u062c\u064a\u0639';
+        alert(err.message);
+      }
+    };
+  }
+  document.addEventListener('click', function(e){
+    var b = e.target && e.target.closest ? e.target.closest('[data-v166-ret]') : null;
+    if (!b) return;
+    e.preventDefault(); e.stopPropagation();
+    var id = b.getAttribute('data-v166-ret'), st = window.__rinawiState || {};
+    var sale = (st.sales || []).find(function(x){ return String(x.id) === String(id); });
+    if (sale) openReturnModal(sale);
+  }, true);
+  function injectButtons(){
+    document.querySelectorAll('[data-del-sale]').forEach(function(delB){
+      if (delB.parentElement && !delB.parentElement.querySelector('[data-v166-ret]')) {
+        var retB = document.createElement('button'); retB.type = 'button';
+        retB.setAttribute('data-v166-ret', delB.getAttribute('data-del-sale'));
+        retB.textContent = '\u21a9\ufe0f \u062a\u0631\u062c\u064a\u0639';
+        retB.className = 'px-2 py-1 rounded-lg bg-amber-50 text-amber-800 border border-amber-200 font-bold text-xs';
+        delB.parentElement.insertBefore(retB, delB);
+      }
+    });
+    document.querySelectorAll('[data-v149-edit]').forEach(function(edB){
+      if (edB.parentElement && !edB.parentElement.querySelector('[data-v166-ret]')) {
+        var idx = Number(edB.getAttribute('data-v149-edit')), s = ((window.__rinawiState || {}).sales || [])[idx];
+        if (!s || !s.id) return;
+        var retB = document.createElement('button'); retB.type = 'button';
+        retB.setAttribute('data-v166-ret', s.id); retB.title = '\u062a\u0631\u062c\u064a\u0639'; retB.textContent = '\u21a9\ufe0f';
+        retB.style.cssText = 'background:#fef3c7;color:#92400e;border:1px solid #fcd34d;border-radius:6px;padding:3px 7px;cursor:pointer;font-size:11px;';
+        edB.parentElement.insertBefore(retB, edB);
+      }
+    });
+  }
+  var t = null;
+  new MutationObserver(function(){ clearTimeout(t); t = setTimeout(injectButtons, 100); }).observe(document.body, { childList: true, subtree: true });
 })();
 </script>
 </body>
