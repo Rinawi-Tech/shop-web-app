@@ -4,7 +4,7 @@
 <!-- RINAWI_HEAD_NOCACHE_START -->
 <script>
 (function(){
-  var CUR = 'v160';
+  var CUR = 'v161';
   try {
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function(reg){
@@ -326,7 +326,7 @@
     const DEFAULT_WORKER_URL = 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
     const CONFIG = window.RINAWI_CONFIG || { API_BASE: DEFAULT_WORKER_URL };
     const API_BASE = String(CONFIG.API_BASE || DEFAULT_WORKER_URL).replace(/\/+$/, '');
-    const APP_VERSION = '160';
+    const APP_VERSION = '161';
     async function checkAutoAppUpdate() {
       try {
         const r = await fetch('./version.json?t=' + Date.now(), { cache: 'no-store' });
@@ -7373,6 +7373,16 @@
         enabled: true,
         label: '\u0631\u0633\u0627\u0644\u0629 \u062a\u062c\u062f\u064a\u062f \u0627\u0644\u0627\u0634\u062a\u0631\u0627\u0643',
         text: '\u0645\u0631\u062d\u0628\u0627\u064b {\u0627\u0644\u0627\u0633\u0645}\u060c \u0627\u0634\u062a\u0631\u0627\u0643\u0643 \u0641\u064a \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643 \u064a\u0642\u062a\u0631\u0628 \u0645\u0646 \u0627\u0644\u062a\u062c\u062f\u064a\u062f. \u0644\u0644\u0645\u062a\u0627\u0628\u0639\u0629: {\u0627\u0644\u0631\u0627\u0628\u0637}'
+      },
+      debtSettled: {
+        enabled: true,
+        label: '\u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u0627\u0644\u062f\u064a\u0646 (Wasender \u062a\u0644\u0642\u0627\u0626\u064a - {\u0627\u0644\u0627\u0633\u0645} {\u0627\u0644\u0645\u0628\u0644\u063a})',
+        text: '\u0634\u0643\u0631\u0627\u064b \u0644\u0643 {\u0627\u0644\u0627\u0633\u0645} \u0648\u0645\u0639\u0648\u0636\u064a\u0646 \ud83e\udd0d\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0628\u0644\u063a *${\u0627\u0644\u0645\u0628\u0644\u063a}* \u0648\u062a\u0645 \u0633\u062f\u0627\u062f \u0643\u0627\u0645\u0644 \u0627\u0644\u062f\u064a\u0646 \u0628\u0646\u062c\u0627\u062d \u2705\n\u0634\u0643\u0631\u0627\u064b \u0644\u062a\u0639\u0627\u0645\u0644\u0643 \u0645\u0639 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643 \ud83d\udc99'
+      },
+      debtPartial: {
+        enabled: true,
+        label: '\u062f\u0641\u0639\u0629 \u062c\u0632\u0626\u064a\u0629 \u0639\u0644\u0649 \u0627\u0644\u062f\u064a\u0646 (Wasender \u062a\u0644\u0642\u0627\u0626\u064a - {\u0627\u0644\u0627\u0633\u0645} {\u0627\u0644\u0645\u0628\u0644\u063a} {\u0627\u0644\u0645\u062a\u0628\u0642\u064a} {\u0627\u0644\u0628\u064a\u0627\u0646})',
+        text: '\u0634\u0643\u0631\u0627\u064b \u0644\u0643 {\u0627\u0644\u0627\u0633\u0645} \u0648\u0645\u0639\u0648\u0636\u064a\u0646 \ud83e\udd0d\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *${\u0627\u0644\u0645\u0628\u0644\u063a}* \u0639\u0644\u0649 ({\u0627\u0644\u0628\u064a\u0627\u0646}).\n\ud83d\udccc \u0627\u0644\u0645\u062a\u0628\u0642\u064a: *${\u0627\u0644\u0645\u062a\u0628\u0642\u064a}*'
       }
     }
   };
@@ -7558,7 +7568,7 @@
         card.className = 'bg-white rounded-2xl border border-blue-200 p-4 sm:p-5 shadow-sm flex flex-col gap-3 mt-4';
         card.style.gridColumn = '1 / -1';
         card.dir = 'rtl';
-        var tplKeys = ['newCustomer', 'invoice', 'debtReminder', 'repairReady', 'subscription'];
+        var tplKeys = ['newCustomer', 'invoice', 'debtReminder', 'repairReady', 'subscription', 'debtSettled', 'debtPartial'];
         var tplHtml = tplKeys.map(function(k){
           var t = ctrl.templates[k];
           return '<div style="border:1px solid #e2e8f0;border-radius:12px;padding:8px 10px;background:#f8fafc;">' +
@@ -7600,6 +7610,21 @@
             if (txEl) next.templates[k].text = txEl.value;
           });
           saveCtrl(next);
+          try {
+            var tk = localStorage.getItem('rinawi_admin_token') || localStorage.getItem('adminToken') || localStorage.getItem('token') || '';
+            var hdr = { 'Content-Type': 'application/json' };
+            if (tk) hdr['Authorization'] = 'Bearer ' + tk;
+            var apiU = (typeof API !== 'undefined' && API) ? API : 'https://rinawi-kv.abdullahjaber1452003.workers.dev';
+            fetch(apiU + '/api/admin/settings', {
+              method: 'PUT',
+              headers: hdr,
+              body: JSON.stringify({
+                debtSettledTemplate: (next.templates.debtSettled && next.templates.debtSettled.text) || '',
+                debtPartialTemplate: (next.templates.debtPartial && next.templates.debtPartial.text) || '',
+                debtWaEnabled: !(next.templates.debtSettled && next.templates.debtSettled.enabled === false)
+              })
+            }).catch(function(){});
+          } catch(e){}
           if (st.settings) st.settings.siteUrl = next.siteUrl;
           if (typeof showToast === 'function') showToast('\u062a\u0645 \u062d\u0641\u0638 \u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a \u0648\u0627\u0644\u0631\u0633\u0627\u0626\u0644 \u0628\u0646\u062c\u0627\u062d');
         });

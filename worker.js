@@ -785,6 +785,9 @@ if (path === '/api/customer/ushare-done' && request.method === 'POST') {
         // Update settings (Banner, WhatsApp, Loyalty & Cashback Rules)
         if (request.method === 'PUT' && path === '/api/admin/settings') {
           const body = await request.json().catch(() => ({}));
+          if (body.debtSettledTemplate !== undefined) db.settings.debtSettledTemplate = String(body.debtSettledTemplate);
+          if (body.debtPartialTemplate !== undefined) db.settings.debtPartialTemplate = String(body.debtPartialTemplate);
+          if (body.debtWaEnabled !== undefined) db.settings.debtWaEnabled = Boolean(body.debtWaEnabled);
           if (body.whishNumber !== undefined) {
             db.settings.whishNumber = normalizePhone(body.whishNumber) || '76426252';
           }
@@ -2213,16 +2216,23 @@ if (_v44PayM && request.method === 'POST') {
     );
   }
   let waSent = false;
-  if (phNorm && env.WASENDER_TOKEN) {
+  const waOn = !(db.settings && db.settings.debtWaEnabled === false);
+  if (phNorm && env.WASENDER_TOKEN && waOn) {
     const toWa = phNorm.startsWith('961') ? phNorm : '961' + phNorm.replace(/^0+/, '');
-    let msgWa = '';
-    if (rec.status === 'settled' && totalOpenUsd <= 0.01) {
-      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '*.\n\ud83c\udf89 *\u062a\u0645 \u062a\u0633\u062f\u064a\u062f \u0643\u0627\u0645\u0644 \u062d\u0633\u0627\u0628\u0643 \u0648\u0644\u0645 \u064a\u0639\u062f \u0639\u0644\u064a\u0643 \u0623\u064a \u062f\u064a\u0646.*';
-    } else if (rec.status === 'settled') {
-      msgWa = '\u2705 *\u0625\u0634\u0639\u0627\u0631 \u062a\u0633\u062f\u064a\u062f \u062f\u064a\u0646 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0648\u062a\u0645 \u062a\u0633\u062f\u064a\u062f (' + (rec.title || '') + ') \u0628\u0627\u0644\u0643\u0627\u0645\u0644.\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0639\u0644\u064a\u0643 \u0645\u0646 \u062d\u0633\u0627\u0628\u0627\u062a \u0623\u062e\u0631\u0649:* $' + totalOpenUsd.toFixed(2);
-    } else {
-      msgWa = '\ud83d\udcb5 *\u0625\u0634\u0639\u0627\u0631 \u062f\u0641\u0639\u0629 \u0639\u0644\u0649 \u0627\u0644\u062d\u0633\u0627\u0628 \u2014 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643*\n\u0645\u0631\u062d\u0628\u0627\u064b ' + (rec.customerName || '') + '\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *$' + addUsd.toFixed(2) + '* \u0639\u0644\u0649 (' + (rec.title || '') + ').\n\ud83d\udccc *\u0627\u0644\u0645\u062a\u0628\u0642\u064a \u0645\u0646 \u0647\u0630\u0627 \u0627\u0644\u062d\u0633\u0627\u0628:* $' + Number(rec.remainingAmount || 0).toFixed(2) + (totalOpenUsd > Number(rec.remainingAmount || 0) + 0.01 ? ('\n\ud83d\udccc *\u0625\u062c\u0645\u0627\u0644\u064a \u0627\u0644\u062f\u064a\u0648\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629:* $' + totalOpenUsd.toFixed(2)) : '');
-    }
+    const defSettled = '\u0634\u0643\u0631\u0627\u064b \u0644\u0643 {\u0627\u0644\u0627\u0633\u0645} \u0648\u0645\u0639\u0648\u0636\u064a\u0646 \ud83e\udd0d\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u0645\u0628\u0644\u063a *${\u0627\u0644\u0645\u0628\u0644\u063a}* \u0648\u062a\u0645 \u0633\u062f\u0627\u062f \u0643\u0627\u0645\u0644 \u0627\u0644\u062f\u064a\u0646 \u0628\u0646\u062c\u0627\u062d \u2705\n\u0634\u0643\u0631\u0627\u064b \u0644\u062a\u0639\u0627\u0645\u0644\u0643 \u0645\u0639 \u0631\u064a\u0646\u0627\u0648\u064a \u062a\u0643 \ud83d\udc99';
+    const defPartial = '\u0634\u0643\u0631\u0627\u064b \u0644\u0643 {\u0627\u0644\u0627\u0633\u0645} \u0648\u0645\u0639\u0648\u0636\u064a\u0646 \ud83e\udd0d\n\u062a\u0645 \u0627\u0633\u062a\u0644\u0627\u0645 \u062f\u0641\u0639\u0629 \u0628\u0642\u064a\u0645\u0629 *${\u0627\u0644\u0645\u0628\u0644\u063a}* \u0639\u0644\u0649 ({\u0627\u0644\u0628\u064a\u0627\u0646}).\n\ud83d\udccc \u0627\u0644\u0645\u062a\u0628\u0642\u064a: *${\u0627\u0644\u0645\u062a\u0628\u0642\u064a}*';
+    const isAllSettled = rec.status === 'settled' && totalOpenUsd <= 0.01;
+    let msgWa = isAllSettled
+      ? String((db.settings && db.settings.debtSettledTemplate) || defSettled)
+      : String((db.settings && db.settings.debtPartialTemplate) || defPartial);
+    const remStr = Number(rec.remainingAmount || 0).toFixed(2);
+    msgWa = msgWa
+      .replace(/\{(\u0627\u0644\u0627\u0633\u0645|name)\}/gi, String(rec.customerName || '').trim())
+      .replace(/\{(\u0627\u0644\u0645\u0628\u0644\u063a|amount)\}/gi, addUsd.toFixed(2))
+      .replace(/\{(\u0627\u0644\u0645\u062a\u0628\u0642\u064a|remaining)\}/gi, remStr)
+      .replace(/\{(\u0627\u0644\u0625\u062c\u0645\u0627\u0644\u064a_\u0627\u0644\u0645\u062a\u0628\u0642\u064a|totalOpen)\}/gi, totalOpenUsd.toFixed(2))
+      .replace(/\{(\u0627\u0644\u0628\u064a\u0627\u0646|title)\}/gi, String(rec.title || '').trim())
+      .replace(/\{(\u0627\u0644\u0631\u0627\u0628\u0637|siteUrl)\}/gi, getSiteUrl(env, db));
     try {
       const wr = await fetch('https://www.wasenderapi.com/api/send-message', {
         method: 'POST',
